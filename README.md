@@ -22,6 +22,8 @@ pipeline/
   pages.yml           builds the site and publishes it to https://jmvm.informaze.org (GitHub Pages)
   verify-submission.yml   runs verify.py and render_lean.py on an author repository and commit
 records/demo-erdos424.json   verification record of the demonstration project
+docs/RUNBOOK.md       how the editorial office runs the journal day to day
+tools/stamp_pdf.py    adds the cover page and running footer to published PDFs
 ```
 
 ## Submission system

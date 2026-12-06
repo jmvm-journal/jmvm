@@ -73,7 +73,9 @@ New database columns go in a new `worker/migrations_NNN_*.sql` file and also in 
 
 1. Delete `content/articles/<slug>/`, `static/papers/<slug>.pdf`, `static/sources/<slug>.tar.gz` if present,
    and its entry in `content/articles/articles.json`. Commit and push.
-2. In the back end set the submission's status to `withdrawn` so it is not published again.
+2. Clear its publication record, then set the status to `withdrawn` so it is not published again:
+   `POST /api/admin/update` with `{"id": "...", "unpublish": true}` and then `{"id": "...", "status": "withdrawn"}`
+   (header `Authorization: Bearer <editor key>`). To republish instead, send only the first call.
 Removing a published article should be rare: the policies page promises a retraction notice instead.
 
 ## Known limits
