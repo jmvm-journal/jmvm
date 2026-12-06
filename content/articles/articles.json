@@ -1,15 +1,1 @@
-[
- {
-  "number": "JMVM-2026-001",
-  "submission_id": "S-2026-V8Y3XS",
-  "slug": "jmvm-2026-001-system-test-archive-upload-and-doi",
-  "path": "articles/jmvm-2026-001-system-test-archive-upload-and-doi/index.html",
-  "title": "SYSTEM TEST: archive upload and DOI (not a real submission)",
-  "authors": [
-   "Ada Author"
-  ],
-  "level": "A",
-  "msc": "11B05",
-  "published": "2026-12-06"
- }
-]
+[]
