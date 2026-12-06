@@ -142,8 +142,9 @@ def stamp(in_pdf, out_pdf, meta):
     n = len(src.pages)
     for i, page in enumerate(src.pages, 1):
         box = page.mediabox
-        page.merge_page(footer(meta, (float(box.width), float(box.height)), i, n))
-        out.add_page(page)
+        size_i = (float(box.width), float(box.height))
+        added = out.add_page(page)  # merge on the writer's copy (required by pypdf 7)
+        added.merge_page(footer(meta, size_i, i, n))
     out.add_metadata({"/Title": meta["title"], "/Author": "; ".join(meta["authors"]),
                       "/Subject": "%s, %s" % (JOURNAL, meta["number"]), "/Keywords": meta["url"]})
     with open(out_pdf, "wb") as f:
