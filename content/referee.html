@@ -13,6 +13,7 @@ const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&":
 const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
   axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
 const REC = { accept: "Accept", minor: "Minor revision", major: "Major revision", reject: "Reject" };
+const treeUrl = (r, c) => /gitlab/.test(r) ? r + "/-/tree/" + c : /github\.com/.test(r) ? r + "/tree/" + c : r + "/src/commit/" + c;
 
 async function load() {
   if (!R || !T) { box.innerHTML = "<p>This link is incomplete. Use the full link from the invitation.</p>"; return; }
@@ -27,7 +28,8 @@ async function load() {
   let html = "<p class='lede'>Thank you, " + esc(rv.referee_name) + ". This page is private to you.</p>" +
     "<div class='card'><p class='meta' style='margin:0'><code>" + esc(s.id) + "</code> · version " + esc(rv.version) + " · level " + esc(s.level) + (rv.due_date ? " · report requested by " + esc(rv.due_date) : "") + "</p>" +
     "<h2 style='margin:.3em 0'>" + esc(s.title) + "</h2><div class='row' style='margin:14px 0'><button class='btn solid' id='pdf' type='button'>Open the paper (PDF)</button>" +
-    (s.repo_url ? "<a class='btn' href='" + esc(s.repo_url) + "/tree/" + esc(s.commit_sha) + "' rel='noopener'>Formal project at the verified commit</a>" : "") + "</div>" +
+    (s.repo_url && s.repo_url !== "upload" ? "<a class='btn' href='" + esc(treeUrl(s.repo_url, s.commit_sha)) + "' rel='noopener'>Formal project at the verified commit</a>" : "") +
+    (s.repo_url ? "<a class='btn' href='" + esc(API + "/api/review/source?r=" + encodeURIComponent(R) + "&t=" + encodeURIComponent(T)) + "'>Download the formal project</a>" : "") + "</div>" +
     "<h3>Abstract</h3><p style='white-space:pre-wrap'>" + esc(s.abstract) + "</p>" +
     (s.level === "A" ? "<h3>Machine verification</h3>" + checks + "<h3>Correspondence between paper and formal statements</h3><pre>" + esc(s.correspondence) + "</pre>" : "") +
     "<h3>Problem source</h3><p style='white-space:pre-wrap'>" + esc(s.problem_source) + "</p><h3>Authors' AI-use statement</h3><p style='white-space:pre-wrap'>" + esc(s.ai_use) + "</p>" +

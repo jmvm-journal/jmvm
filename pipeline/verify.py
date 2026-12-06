@@ -151,7 +151,10 @@ def main():
     if a.path:
         root = os.path.abspath(a.path)
         code, out, _ = run(["git", "rev-parse", "HEAD"], root)
-        rec["source"] = {"path": root, "commit": out.strip() if code == 0 else None}
+        if a.commit:  # an uploaded archive, identified by its hash
+            rec["source"] = {"archive": True, "sha256_prefix": a.commit}
+        else:
+            rec["source"] = {"path": root, "commit": out.strip() if code == 0 else None}
     else:
         if not (a.repo and a.commit):
             sys.exit("give --repo and --commit, or --path")

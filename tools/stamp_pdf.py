@@ -76,6 +76,8 @@ def cover(meta, size):
     y -= 26
     rows = [("Article", meta["number"]), ("Received", meta["received"]), ("Published", meta["published"]),
             ("Online", meta["url"]), ("Verification level", meta["level"]), ("Licence", meta["licence"])]
+    if meta.get("doi"):
+        rows.insert(1, ("DOI", "https://doi.org/" + meta["doi"]))
     for k, v in rows:
         c.setFont(BOLD, 10.5)
         c.drawString(m, y, _text(k))
@@ -126,7 +128,7 @@ def footer(meta, size, i, n):
     c = canvas.Canvas(buf, pagesize=size)
     c.setFont(FONT, 7.5)
     c.setFillColorRGB(0.36, 0.36, 0.34)
-    c.drawString(28, 14, _text("%s · %s · %s" % (JOURNAL, meta["number"], meta["url"])))
+    c.drawString(28, 14, _text("%s · %s · %s" % (JOURNAL, meta["number"], ("https://doi.org/" + meta["doi"]) if meta.get("doi") else meta["url"])))
     c.drawRightString(W - 28, 14, "%d / %d" % (i, n))
     c.showPage()
     c.save()

@@ -11,10 +11,10 @@ on:
         description: "Journal submission ID, e.g. JMVM-2027-0001"
         required: true
       repository:
-        description: "Author repository, e.g. https://github.com/owner/project"
+        description: "Author repository (https address of a public git repository), or 'upload' for an archive kept by the submission system"
         required: true
       commit:
-        description: "Full commit hash to verify"
+        description: "Full commit hash to verify (for an upload: the archive's 40-digit hash)"
         required: true
 
 permissions:
@@ -36,9 +36,30 @@ jobs:
           path: jmvm
 
       - name: Validate inputs
+        env:
+          REPO: ${{ inputs.repository }}
+          COMMIT: ${{ inputs.commit }}
+          SID: ${{ inputs.submission_id }}
         run: |
-          echo "${{ inputs.commit }}" | grep -Eq '^[0-9a-f]{40}$' || { echo "commit must be a full 40-character hash"; exit 1; }
-          echo "${{ inputs.repository }}" | grep -Eq '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$' || { echo "only public GitHub repositories are accepted here"; exit 1; }
+          echo "$COMMIT" | grep -Eq '^[0-9a-f]{40}$' || { echo "commit must be a full 40-character hash"; exit 1; }
+          echo "$SID" | grep -Eq '^[A-Za-z0-9-]{1,40}$' || { echo "bad submission id"; exit 1; }
+          if [ "$REPO" != "upload" ]; then
+            echo "$REPO" | grep -Eq '^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(/[A-Za-z0-9_.~-]+){2,6}/?$' || { echo "repository must be the https address of a public git repository"; exit 1; }
+          fi
+
+      - name: Fetch the uploaded project
+        if: inputs.repository == 'upload'
+        env:
+          COMMIT: ${{ inputs.commit }}
+          SID: ${{ inputs.submission_id }}
+        run: |
+          ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          curl -sf -A "jmvm-runner/1.0" -H "Authorization: Bearer $ID_TOKEN" -o upload.bin \
+            "https://jmvm-api.informaze.org/api/runner/source?id=$SID&commit=$COMMIT"
+          python3 jmvm/pipeline/unpack_project.py upload.bin work/project source.tgz
+          # Replace the stored upload with a normalised tar.gz of the project root (same key), as kept for publication.
+          curl -sf -X POST -A "jmvm-runner/1.0" -H "Authorization: Bearer $ID_TOKEN" --data-binary @source.tgz \
+            "https://jmvm-api.informaze.org/api/runner/source?id=$SID&commit=$COMMIT" || echo "normalised archive upload failed"
 
       - name: Install bubblewrap (sandbox used by lake comparator)
         run: |
@@ -55,15 +76,21 @@ jobs:
       - name: Verify
         id: verify
         continue-on-error: true
+        env:
+          REPO: ${{ inputs.repository }}
+          COMMIT: ${{ inputs.commit }}
+          SID: ${{ inputs.submission_id }}
         run: |
-          python3 jmvm/pipeline/verify.py \
-            --repo "${{ inputs.repository }}" --commit "${{ inputs.commit }}" \
-            --workdir work --out "out/${{ inputs.submission_id }}.json"
+          if [ "$REPO" = "upload" ]; then
+            python3 jmvm/pipeline/verify.py --path work/project --commit "$COMMIT" --out "out/$SID.json"
+          else
+            python3 jmvm/pipeline/verify.py --repo "$REPO" --commit "$COMMIT" --workdir work --out "out/$SID.json"
+          fi
 
       - name: Archive the verified source
         if: always() && startsWith(inputs.submission_id, 'S-')
         run: |
-          if [ -d work/project/.git ]; then
+          if [ "${{ inputs.repository }}" != "upload" ] && [ -d work/project/.git ]; then
             git -C work/project archive --format=tar.gz -o "$PWD/source.tgz" "${{ inputs.commit }}"
             SIZE=$(stat -c %s source.tgz)
             if [ "$SIZE" -lt 24000000 ]; then

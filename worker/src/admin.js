@@ -109,6 +109,7 @@ function wireCopy(root) {
   });
 }
 function firstName(authors) { return authors.length ? authors[0].name : "author"; }
+function treeUrl(r, c) { return /gitlab/.test(r) ? r + "/-/tree/" + c : /github\\.com/.test(r) ? r + "/tree/" + c : r + "/src/commit/" + c; }
 
 async function showSub(id) {
   selected = id;
@@ -138,10 +139,12 @@ async function showSub(id) {
     "<button class='btn solid' id='save'>Save status and notes</button><span id='msg' class='mute'></span></div>" +
     "<div class='row2'>" + versions.map((v) => "<button class='btn pdf' data-v='" + v + "' type='button'>PDF v" + v + "</button>").join("") +
     (s.repo_url ? "<button class='btn' id='rq' type='button'>Re-run verification</button>" : "") +
+    (s.level === "A" && s.commit_sha ? "<button class='btn' id='srcdl' type='button'>Formal project archive</button>" : "") +
     (s.final_name ? "<button class='btn' id='fin' type='button'>Source files: " + esc(s.final_name) + "</button>" : "") +
     "<button class='btn' id='alink' type='button'>Reissue author link</button></div><div id='alinkout'></div>" +
     (s.status === "accepted" ? (s.level === "A" && s.verify_status !== "passed" ? "<p class='err'>Accepted, but not published yet: the formal proof of this version has not passed verification.</p>" : "<p class='mute'>Accepted: the article page is generated and published automatically within an hour.</p>") : "") +
     (s.article_url ? "<p>Published: <a href='" + esc(s.article_url) + "'>" + esc(s.article_url) + "</a></p>" : "") +
+    (s.doi ? "<p>DOI <a href='https://doi.org/" + esc(s.doi) + "' rel='noopener'>" + esc(s.doi) + "</a> <span class='mute'>(Zenodo record: " + esc(s.zenodo_status) + ")</span></p>" : "") +
     "<h3>Verification " + vtag(s.verify_status) + "</h3>" + (checks ? "<ul>" + checks + "</ul>" : "") + flags +
     (s.verify_run_url ? "<p><a href='" + esc(s.verify_run_url) + "' rel='noopener'>GitHub Actions run</a></p>" : "") +
     "<h3>Referees</h3>" + reviewsHtml +
@@ -149,9 +152,9 @@ async function showSub(id) {
     "<h3>Decision</h3><div class='row2'><select id='dec'><option value='revision_requested'>Revision requested</option><option value='accepted'>Accept</option><option value='rejected'>Decline</option></select>" +
     "<button class='btn solid' id='decgo' type='button'>Record decision</button></div><textarea id='letter' style='min-height:220px'>" + esc(s.decision_letter || letterDefault) + "</textarea><div id='decout'></div>" +
     (s.decision_at ? "<p class='mute'>Last decision recorded " + esc(s.decision_at) + "; the letter and referee comments to the author are shown on the author's status page.</p>" : "") +
-    "<details><summary><b>Acknowledgement email</b></summary>" + copyBox("To " + s.corresponding_email, "Subject: Submission " + s.id + " received\\n\\nDear " + firstName(authors) + ",\\n\\nThank you for submitting \\"" + s.title + "\\" to the Journal of Machine-Verified Mathematics. Your submission ID is " + s.id + ". You can follow its progress, including the verification of the formal proof, with the private link you received when submitting.\\n\\nYours sincerely,\\nThe editors") + "</details>" +
+    "<details><summary><b>Acknowledgement email</b> <span class='mute'>(sent automatically on submission; see the history below)</span></summary>" + copyBox("To " + s.corresponding_email, "Subject: Submission " + s.id + " received\\n\\nDear " + firstName(authors) + ",\\n\\nThank you for submitting \\"" + s.title + "\\" to the Journal of Machine-Verified Mathematics. Your submission ID is " + s.id + ". You can follow its progress, including the verification of the formal proof, with the private link you received when submitting.\\n\\nYours sincerely,\\nThe editors") + "</details>" +
     "<dl class='kv'><dt>Type</dt><dd>" + esc(s.article_type) + "</dd><dt>Level claimed</dt><dd>" + esc(s.level) + "</dd><dt>Corresponding</dt><dd>" + esc(s.corresponding_email) + "</dd><dt>MSC</dt><dd>" + esc(s.msc) + "</dd>" +
-    "<dt>Repository</dt><dd>" + (s.repo_url ? "<a href='" + esc(s.repo_url) + "/tree/" + esc(s.commit_sha) + "' rel='noopener'>" + esc(s.repo_url) + "</a> @ <code>" + esc((s.commit_sha || "").slice(0, 12)) + "</code>" : "none") + "</dd>" +
+    "<dt>Formal project</dt><dd>" + (s.repo_url === "upload" ? "uploaded archive <code>" + esc((s.commit_sha || "").slice(0, 12)) + "</code>" : s.repo_url ? "<a href='" + esc(treeUrl(s.repo_url, s.commit_sha)) + "' rel='noopener'>" + esc(s.repo_url) + "</a> @ <code>" + esc((s.commit_sha || "").slice(0, 12)) + "</code>" : "none") + "</dd>" +
     "<dt>Proof assistant</dt><dd>" + esc(s.proof_assistant) + "</dd><dt>Registry</dt><dd>" + esc(s.registry_id) + "</dd></dl>" +
     "<h3>Abstract</h3><p style='white-space:pre-wrap'>" + esc(s.abstract) + "</p>" +
     "<h3>Correspondence table</h3><pre>" + esc(s.correspondence) + "</pre>" +
@@ -170,6 +173,13 @@ async function showSub(id) {
     const r = await api("paper?id=" + encodeURIComponent(id) + "&v=" + b.dataset.v);
     window.open(URL.createObjectURL(await r.blob()), "_blank");
   }));
+  const srcdl = $("#srcdl");
+  if (srcdl) srcdl.addEventListener("click", async () => {
+    const r = await api("source?id=" + encodeURIComponent(id));
+    if (!r.ok) { alert("No archive yet: it is stored when verification runs."); return; }
+    const cd = r.headers.get("content-disposition") || ""; const m = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = m ? m[1] : id + "-project"; a.click();
+  });
   const fin = $("#fin");
   if (fin) fin.addEventListener("click", async () => {
     const r = await api("final?id=" + encodeURIComponent(id));

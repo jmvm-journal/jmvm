@@ -85,7 +85,16 @@ def main():
                          {"type": "kv_namespace", "name": "FILES", "namespace_id": kv["id"]},
                          {"type": "plain_text", "name": "SITE_ORIGIN", "text": "https://jmvm.informaze.org"},
                          {"type": "plain_text", "name": "RUNNER_REPOSITORY", "text": "jmvm-journal/jmvm"},
+                         {"type": "plain_text", "name": "ZENODO_MODE", "text": os.environ.get("JMVM_ZENODO_MODE", "publish")},
                          {"type": "secret_text", "name": "ADMIN_KEY", "text": admin_key}]}
+    # optional keys: email (Resend, send-only key) and DOIs (Zenodo personal token)
+    for name, rel in (("RESEND_KEY", os.path.join("vps-access", "resend-key.txt")), ("ZENODO_TOKEN", "zenodo_token.txt")):
+        path = os.path.join(ONEC, rel)
+        if os.path.exists(path):
+            meta["bindings"].append({"type": "secret_text", "name": name, "text": open(path, encoding="utf-8").read().strip()})
+            print("binding", name)
+        else:
+            print("no", rel, "- %s not set" % name)
     code = open(os.path.join(HERE, "index.js"), "rb").read()
     b = "----jmvm" + uuid.uuid4().hex
     body = (("--%s\r\nContent-Disposition: form-data; name=\"metadata\"; filename=\"metadata.json\"\r\n"

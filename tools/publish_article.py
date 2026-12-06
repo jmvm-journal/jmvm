@@ -29,6 +29,16 @@ def esc(s):
     return html.escape(str(s or ""), quote=True)
 
 
+def tree_url(repo, sha, path=""):
+    """Link to the pinned source tree on the common git hosts."""
+    repo = repo.rstrip("/")
+    if "github.com/" in repo:
+        return "%s/%s/%s%s" % (repo, "blob" if path else "tree", sha, path)
+    if "gitlab" in repo:
+        return "%s/-/%s/%s%s" % (repo, "blob" if path else "tree", sha, path)
+    return "%s/src/commit/%s%s" % (repo, sha, path)
+
+
 def slugify(title, number):
     import unicodedata
     ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
@@ -43,6 +53,8 @@ def main():
     ap.add_argument("--project")
     ap.add_argument("--source-archive", help="tar.gz of the verified commit, published with the article")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--doi", help="DOI reserved for this article")
+    ap.add_argument("--plan", action="store_true", help="print the number, slug and URL the article would get, and stop")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
     sub = json.load(open(a.submission, encoding="utf-8"))
@@ -60,6 +72,9 @@ def main():
     seq = 1 + sum(1 for m in manifest if m["number"].startswith("JMVM-%d-" % year))
     number = "JMVM-%d-%03d" % (year, seq)
     slug = slugify(sub["title"], number)
+    if a.plan:
+        print(json.dumps({"number": number, "slug": slug, "url": "%s/articles/%s/index.html" % (SITE, slug)}))
+        return
     out_dir = os.path.join(root, "content", "articles", slug)
     os.makedirs(out_dir, exist_ok=True)
     papers = os.path.join(root, "static", "papers")
@@ -72,8 +87,9 @@ def main():
     page_url = "%s/articles/%s/index.html" % (SITE, slug)
 
     has_code = sub.get("level") == "A" and a.project and os.path.isdir(a.project)
+    is_repo = bool(sub.get("repo_url")) and sub.get("repo_url") != "upload"
     if has_code:
-        tree = "%s/blob/%s" % (sub["repo_url"].rstrip("/"), sub["commit_sha"])
+        tree = tree_url(sub["repo_url"], sub["commit_sha"], "/").rstrip("/") if is_repo else ""
         rec_path = os.path.join(out_dir, "_record.json")
         json.dump(rec or {}, open(rec_path, "w"))
         subprocess.run([sys.executable, os.path.join(root, "pipeline", "render_lean.py"), "--project", a.project,
@@ -89,6 +105,7 @@ def main():
              '<meta name="citation_journal_title" content="%s">' % JOURNAL,
              '<meta name="citation_id" content="%s">' % number,
              '<meta name="citation_pdf_url" content="%s">' % pdf_url,
+             ('<meta name="citation_doi" content="%s">' % esc(a.doi)) if a.doi else "",
              '<meta name="citation_abstract_html_url" content="%s">' % page_url,
              '<link rel="canonical" href="%s">' % page_url]
     head = "".join(meta) + "<style>.art{display:grid;grid-template-columns:minmax(0,1fr);gap:36px}@media(min-width:980px){.art{grid-template-columns:minmax(0,1fr) 300px}}.side{border-top:2px solid var(--rule);padding-top:14px;font-size:14.5px}.side h2{font-size:15px;margin:18px 0 6px;border:0;padding:0}.check{display:flex;gap:10px;align-items:center;margin:8px 0}.ok{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;background:var(--seal);border:1.5px solid #111;flex:none;font-weight:700;color:#111}</style>"
@@ -108,14 +125,15 @@ def main():
             'Level %s%s</span>' % (esc(sub.get("level")), (" · " + esc(rec.get("toolchain", "").split(":")[-1])) if rec else ""))
     corr = "".join("<li><code>%s</code></li>" % esc(l) for l in (sub.get("correspondence") or "").splitlines() if l.strip())
     author_line = "; ".join(esc(x["name"]) + (' <span class="meta">(%s)</span>' % esc(x["affiliation"]) if x.get("affiliation") else "") for x in authors)
-    cite = "%s, %s, %s, %s (%d). %s" % (", ".join(x["name"] for x in authors), sub["title"], JOURNAL, number, year, page_url)
+    cite = "%s, %s, %s, %s (%d). %s" % (", ".join(x["name"] for x in authors), sub["title"], JOURNAL, number, year,
+                                         ("https://doi.org/" + a.doi) if a.doi else page_url)
     pdf_out = os.path.join(papers, slug + ".pdf")
     try:
         sys.path.insert(0, os.path.join(root, "tools"))
         from stamp_pdf import stamp
         stamp(a.pdf, pdf_out, {"number": number, "title": sub["title"], "authors": [x["name"] for x in authors],
                                "received": (sub.get("created_at") or "")[:10] or "-", "published": today.isoformat(),
-                               "url": page_url, "level": level_txt,
+                               "url": page_url, "level": level_txt, "doi": a.doi,
                                "checks": [(names.get(k, k), bool(v.get("pass"))) for k, v in (rec or {}).get("checks", {}).items()],
                                "licence": "CC BY-NC-ND 4.0", "citation": cite})
     except Exception as e:
@@ -142,7 +160,7 @@ def main():
 </article>
 <aside class="side" aria-label="Article information">
 <h2>Article</h2>
-<dl class="kv"><dt>Number</dt><dd>{number}</dd><dt>Published</dt><dd>{pub}</dd><dt>Level</dt><dd>{level}</dd><dt>MSC 2020</dt><dd>{msc}</dd></dl>
+<dl class="kv"><dt>Number</dt><dd>{number}</dd>{doi_row}<dt>Published</dt><dd>{pub}</dd><dt>Level</dt><dd>{level}</dd><dt>MSC 2020</dt><dd>{msc}</dd></dl>
 {repo_side}
 </aside>
 </div></section>
@@ -155,8 +173,9 @@ def main():
            problem=("<h2>Problem source</h2><p style=\"white-space:pre-wrap\">%s</p>" % esc(sub["problem_source"])) if sub.get("problem_source") else "",
            checks_or_none=checks or "<p>Not applicable at this verification level.</p>",
            ai=esc(sub.get("ai_use")), cite=esc(cite), level=esc(level_txt), msc=esc(sub.get("msc")),
-           repo_side=('<h2>Formal project</h2><dl class="kv"><dt>Repository</dt><dd><a href="%s/tree/%s">%s</a></dd><dt>Commit</dt><dd><code>%s</code></dd></dl>'
-                      % (esc(sub["repo_url"]), esc(sub["commit_sha"]), esc(sub["repo_url"].split("github.com/")[-1]), esc(sub["commit_sha"][:12]))) if sub.get("repo_url") else "")
+           doi_row=('<dt>DOI</dt><dd><a href="https://doi.org/%s">%s</a></dd>' % (esc(a.doi), esc(a.doi))) if a.doi else "",
+           repo_side=('<h2>Formal project</h2><dl class="kv"><dt>Repository</dt><dd><a href="%s">%s</a></dd><dt>Commit</dt><dd><code>%s</code></dd></dl>'
+                      % (esc(tree_url(sub["repo_url"], sub["commit_sha"])), esc(re.sub(r"^https://(www\.)?", "", sub["repo_url"])), esc(sub["commit_sha"][:12]))) if is_repo else "")
     hdr = {"title": sub["title"], "nav": "articles", "desc": (sub["abstract"] or "")[:300], "head": head}
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write("<!--%s-->\n%s" % (json.dumps(hdr), body))

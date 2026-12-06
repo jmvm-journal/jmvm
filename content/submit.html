@@ -31,8 +31,17 @@
 <div class="f"><label for="proof_assistant">Proof assistant</label><select id="proof_assistant" name="proof_assistant"><option>Lean 4</option></select><small>Other systems are planned.</small></div>
 <div class="f"><label for="registry_id">Registry ID (optional)</label><input id="registry_id" name="registry_id" placeholder="PALOMAR-2026-..."></div>
 </div>
-<div class="f"><label for="repo_url">Public GitHub repository</label><input id="repo_url" name="repo_url" placeholder="https://github.com/owner/project"></div>
-<div class="f"><label for="commit_sha">Commit to verify (full 40-character hash)</label><input id="commit_sha" name="commit_sha" pattern="[0-9a-f]{40}" placeholder="880d923260c4553da6747f3893b42eddc36323b5" autocomplete="off" spellcheck="false"><small>The project needs a <code>comparator.json</code> naming the statement module, the proof module and the theorems, as described in the <a href="{pre}authors.html#formal">guide</a>.</small></div>
+<div class="f"><label>Formal project</label>
+<label class="chk" style="margin:6px 0"><input type="radio" name="src_kind" value="repo" checked> A public git repository (GitHub, GitLab, Codeberg or any other host)</label>
+<label class="chk" style="margin:6px 0"><input type="radio" name="src_kind" value="archive"> Upload the project as a .zip or .tar.gz file (for private repositories, or no repository)</label></div>
+<div id="src-repo">
+<div class="f"><label for="repo_url">Repository address</label><input id="repo_url" name="repo_url" placeholder="https://github.com/owner/project"></div>
+<div class="f"><label for="commit_sha">Commit to verify (full 40-character hash)</label><input id="commit_sha" name="commit_sha" pattern="[0-9a-f]{40}" placeholder="880d923260c4553da6747f3893b42eddc36323b5" autocomplete="off" spellcheck="false"></div>
+</div>
+<div id="src-archive" hidden>
+<div class="f"><label for="project_archive">Project archive (at most 24 MB)</label><input id="project_archive" name="project_archive" type="file" accept=".zip,.tar.gz,.tgz,application/zip,application/gzip"><small>The whole Lake project with <code>lean-toolchain</code> and <code>lake-manifest.json</code>, without the <code>.lake</code> build folder. The archive is kept as the verified version and published with the article.</small></div>
+</div>
+<p class="meta" style="margin-top:0">The project needs a <code>comparator.json</code> naming the statement module, the proof module and the theorems, as described in the <a href="{pre}authors.html#formal">guide</a>.</p>
 <div class="f"><label for="correspondence">Correspondence table</label><textarea id="correspondence" name="correspondence" placeholder="Theorem 1.1 -> Namespace.main_theorem"></textarea><small>One line per numbered result in the paper.</small></div>
 </div>
 </fieldset>
@@ -74,6 +83,11 @@ document.getElementById("addau").addEventListener("click", addAuthor);
 const level = document.getElementById("level");
 const formal = document.getElementById("formal");
 level.addEventListener("change", () => { formal.hidden = level.value !== "A"; });
+const srcKind = () => (document.querySelector("input[name=src_kind]:checked") || {}).value;
+document.querySelectorAll("input[name=src_kind]").forEach((r) => r.addEventListener("change", () => {
+  document.getElementById("src-repo").hidden = srcKind() !== "repo";
+  document.getElementById("src-archive").hidden = srcKind() !== "archive";
+}));
 
 const form = document.getElementById("sub");
 const out = document.getElementById("out");
@@ -89,7 +103,14 @@ form.addEventListener("submit", async (e) => {
     email: d.querySelector(".a-email").value.trim(), orcid: d.querySelector(".a-orcid").value.trim() })).filter((a) => a.name);
   fd.set("authors", JSON.stringify(authors));
   if (!document.getElementById("confirm").checked) fd.delete("confirm");
-  if (level.value !== "A") { ["repo_url", "commit_sha", "correspondence", "proof_assistant"].forEach((k) => fd.delete(k)); }
+  fd.delete("src_kind");
+  if (level.value !== "A") { ["repo_url", "commit_sha", "correspondence", "proof_assistant", "project_archive"].forEach((k) => fd.delete(k)); }
+  else if (srcKind() === "archive") {
+    const f = document.getElementById("project_archive").files[0];
+    if (!f) { show("bad", "<strong>Not submitted.</strong> Choose the project archive, or give a repository and commit."); return; }
+    if (f.size > 24 * 1024 * 1024) { show("bad", "<strong>Not submitted.</strong> The project archive is larger than 24 MB. Leave out the .lake folder."); return; }
+    fd.delete("repo_url"); fd.delete("commit_sha");
+  } else fd.delete("project_archive");
   go.disabled = true; go.textContent = "Uploading…";
   try {
     const r = await fetch(API + "/api/submit", { method: "POST", body: fd });
@@ -99,7 +120,8 @@ form.addEventListener("submit", async (e) => {
     link.searchParams.set("id", d.id); link.searchParams.set("token", d.token);
     show("ok", "<strong>Received.</strong> Your submission ID is <code>" + esc(d.id) + "</code>.<br>Keep this private link to follow your submission. It is shown only once, so copy it or save the receipt now:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
       "<div class=\"btnrow\" style=\"margin-top:12px\"><button type=\"button\" class=\"btn\" id=\"cplink\">Copy link</button><button type=\"button\" class=\"btn\" id=\"receipt\">Save receipt</button></div>" +
-      (level.value === "A" ? "Verification starts within 15 minutes and usually takes 20 to 40 minutes." : ""));
+      (d.emailed ? "<p>A copy of this link has been sent to " + esc(fd.get("corresponding_email")) + ".</p>" : "<p>We could not email the link, so keep it now. A lost link can be replaced on the <a href=\"status.html\">status page</a>.</p>") +
+      (level.value === "A" ? "<p>Verification starts within 15 minutes and usually takes 20 to 40 minutes.</p>" : ""));
     const receipt = "Journal of Machine-Verified Mathematics\nSubmission receipt\n\nSubmission ID: " + d.id + "\nTitle: " + document.getElementById("title").value +
       "\nReceived: " + new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC\n\nPrivate status link (keep it secret):\n" + link.href + "\n";
     document.getElementById("cplink").addEventListener("click", async (ev) => {

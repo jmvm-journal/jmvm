@@ -34,7 +34,11 @@ CREATE TABLE IF NOT EXISTS submissions (
   decision_letter TEXT,
   decision_at TEXT,
   final_name TEXT,
-  final_size INTEGER
+  final_size INTEGER,
+  doi TEXT,
+  zenodo_id INTEGER,
+  zenodo_status TEXT,
+  article_number TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (

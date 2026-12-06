@@ -1,12 +1,17 @@
 // JMVM submission API and editor back end (Cloudflare Worker).
-// Bindings: DB (D1), FILES (KV), secrets ADMIN_KEY and QUEUE_SECRET, var SITE_ORIGIN.
+// Bindings: DB (D1), FILES (KV), secrets ADMIN_KEY, QUEUE_SECRET (optional), RESEND_KEY (optional), ZENODO_TOKEN (optional),
+// vars SITE_ORIGIN, RUNNER_REPOSITORY, ZENODO_MODE ("publish" or "draft").
 import { ADMIN_HTML } from "./admin.js";
 
 const STATUSES = ["submitted", "desk_review", "under_review", "revision_requested", "revised", "accepted", "published", "rejected", "withdrawn"];
 const MAX_FINAL = 24 * 1024 * 1024;
 const MAX_SOURCE = 24 * 1024 * 1024;
 const MAX_PDF = 20 * 1024 * 1024;
-const GITHUB_REPO = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?(\.git)?\/?$/;
+// any public git host over https (GitHub, GitLab, Codeberg, ...): host with a dot, 2 to 6 path segments
+const GIT_REPO = /^https:\/\/[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(\/[A-Za-z0-9_.~-]+){2,6}\/?$/;
+const UPLOAD = "upload"; // repo_url value when the author uploaded an archive instead of naming a repository
+const MAX_ARCHIVE = 24 * 1024 * 1024;
+const FROM = "Journal of Machine-Verified Mathematics <jmvm@informaze.org>";
 const SHA = /^[0-9a-f]{40}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +30,8 @@ export default {
       if (p === "/api/final" && req.method === "POST") return cors(env, await finalFiles(req, env));
       if (p === "/api/review" && req.method === "GET") return cors(env, await reviewGet(url, env));
       if (p === "/api/review/paper" && req.method === "GET") return cors(env, await reviewPaper(url, env));
+      if (p === "/api/review/source" && req.method === "GET") return cors(env, await reviewSource(url, env));
+      if (p === "/api/recover" && req.method === "POST") return cors(env, await recover(req, env));
       if (p === "/api/review" && req.method === "POST") return cors(env, await reviewPost(req, env));
       if (p === "/api/runner/source" && req.method === "POST") return runnerGuard(req, env, () => sourcePut(req, url, env));
       if (p === "/api/runner/source" && req.method === "GET") return runnerGuard(req, env, () => sourceGet(url, env));
@@ -33,6 +40,9 @@ export default {
       if (p === "/api/publish-queue" && req.method === "GET") return runnerGuard(req, env, () => publishQueue(env));
       if (p === "/api/runner/paper" && req.method === "GET") return runnerGuard(req, env, () => runnerPaper(url, env));
       if (p === "/api/published" && req.method === "POST") return runnerGuard(req, env, () => published(req, env));
+      if (p === "/api/runner/doi" && req.method === "POST") return runnerGuard(req, env, () => reserveDoi(req, env));
+      if (p === "/api/runner/stamped" && req.method === "POST") return runnerGuard(req, env, () => stampedPut(req, url, env));
+      if (p === "/api/runner/zenodo-sync" && req.method === "POST") return runnerGuard(req, env, () => zenodoSync(env));
       if (p.startsWith("/api/admin/")) return guard(req, env.ADMIN_KEY, () => admin(req, url, env));
       return json({ error: "not found" }, 404);
     } catch (e) {
@@ -142,6 +152,36 @@ async function readPdf(file) {
   if (new TextDecoder().decode(new Uint8Array(buf.slice(0, 5))) !== "%PDF-") throw new Bad("The paper file is not a PDF");
   return buf;
 }
+function normRepo(r) { return r.replace(/\/$/, "").replace(/\.git$/, ""); }
+// Project archive uploaded instead of a repository: zip or tar.gz, stored under source/<id>/<hash>.
+// The hash (first 40 hex digits of its SHA-256) takes the place of the commit everywhere.
+async function readArchive(file) {
+  if (!file || typeof file === "string" || !file.size) return null;
+  if (file.size > MAX_ARCHIVE) throw new Bad("The project archive is larger than 24 MB (leave out the .lake build folder)");
+  const buf = await file.arrayBuffer();
+  const b = new Uint8Array(buf.slice(0, 4));
+  const zip = b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+  const gz = b[0] === 0x1f && b[1] === 0x8b;
+  if (!zip && !gz) throw new Bad("The project archive must be a .zip or .tar.gz file");
+  const d = await crypto.subtle.digest("SHA-256", buf);
+  const hash = Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 40);
+  return { buf, hash, name: String(file.name || "project").slice(0, 200) };
+}
+async function sendMail(env, to, subject, text, id, kind) {
+  if (!env.RESEND_KEY) return false;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST",
+      headers: { authorization: "Bearer " + env.RESEND_KEY, "content-type": "application/json", "user-agent": "jmvm-api/1.0" },
+      body: JSON.stringify({ from: FROM, to: [to], subject, text }) });
+    if (id) await log(env, id, "system", r.ok ? "email sent: " + kind : "email failed: " + kind, r.ok ? null : String(r.status));
+    return r.ok;
+  } catch (e) {
+    if (id) await log(env, id, "system", "email failed: " + kind, String(e.message || e));
+    return false;
+  }
+}
+const statusLink = (env, id, tok) => (env.SITE_ORIGIN || "https://jmvm.informaze.org") + "/status.html?id=" + encodeURIComponent(id) + "&token=" + encodeURIComponent(tok);
+const SIGNOFF = "\n\n-- \nJournal of Machine-Verified Mathematics\nhttps://jmvm.informaze.org\nThis message was sent automatically.";
 async function authorRow(env, id, tok) {
   const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ?").bind(id || "").first();
   if (!row || !same(await sha256(tok || ""), row.author_token_hash)) return null;
@@ -186,11 +226,17 @@ async function submit(req, env) {
     if (!EMAIL.test(corr)) throw new Bad("Corresponding email is not valid");
     const level = str(f.get("level"), 1, true, "Verification level");
     if (!["A", "B", "C"].includes(level)) throw new Bad("Unknown verification level");
-    const repo = str(f.get("repo_url"), 300, level === "A", "Repository URL");
-    const commit = str(f.get("commit_sha"), 40, level === "A", "Commit").toLowerCase();
+    let repo = "", commit = "", archive = null;
     if (level === "A") {
-      if (!GITHUB_REPO.test(repo)) throw new Bad("Repository must be a public GitHub repository URL, https://github.com/owner/name");
-      if (!SHA.test(commit)) throw new Bad("Commit must be the full 40-character hash");
+      archive = await readArchive(f.get("project_archive"));
+      if (archive) { repo = UPLOAD; commit = archive.hash; }
+      else {
+        repo = str(f.get("repo_url"), 300, true, "Repository URL (or a project archive)");
+        commit = str(f.get("commit_sha"), 40, true, "Commit").toLowerCase();
+        if (!GIT_REPO.test(repo)) throw new Bad("Repository must be the https address of a public git repository, e.g. https://github.com/owner/name");
+        if (!SHA.test(commit)) throw new Bad("Commit must be the full 40-character hash");
+        repo = normRepo(repo);
+      }
     }
     const corrTable = str(f.get("correspondence"), 5000, level === "A", "Correspondence table");
     const aiUse = str(f.get("ai_use"), 5000, true, "AI-use statement");
@@ -206,18 +252,27 @@ async function submit(req, env) {
     const id = "S-" + year + "-" + randChars(6);
     const tok = token();
     await env.FILES.put("paper/" + id, buf, { metadata: { name: String(paper.name || "paper.pdf").slice(0, 200), size: paper.size } });
+    if (archive) await env.FILES.put("source/" + id + "/" + archive.hash, archive.buf, { metadata: { size: archive.buf.byteLength, name: archive.name, at: now(), uploaded: true } });
     const t = now();
     await env.DB.prepare(`INSERT INTO submissions (id, created_at, updated_at, status, article_type, title, abstract, authors_json,
       corresponding_email, msc, level, proof_assistant, repo_url, commit_sha, correspondence, problem_source, ai_use, prior_search,
       registry_id, paper_name, paper_size, author_token_hash, verify_status) VALUES (?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, t, t, type, title, abstract, JSON.stringify(authors), corr, str(f.get("msc"), 200, false, "MSC"), level,
-        str(f.get("proof_assistant"), 100, false, "Proof assistant"), repo.replace(/\/$/, "").replace(/\.git$/, ""), commit, corrTable,
+        str(f.get("proof_assistant"), 100, false, "Proof assistant"), repo, commit, corrTable,
         str(f.get("problem_source"), 3000, false, "Problem source"), aiUse, str(f.get("prior_search"), 3000, false, "Prior work search"),
         str(f.get("registry_id"), 100, false, "Registry ID"), String(paper.name || "paper.pdf").slice(0, 200), paper.size,
         await sha256(tok), level === "A" ? "queued" : "not_applicable")
       .run();
     await log(env, id, "author", "submitted", level === "A" ? "verification queued" : null);
-    return json({ id, token: tok });
+    const emailed = await sendMail(env, corr, "JMVM submission received: " + id,
+      "Dear " + authors[0].name + ",\n\nThank you for your submission to the Journal of Machine-Verified Mathematics.\n\n" +
+      "Submission ID: " + id + "\nTitle: " + title + "\nVerification level: " + level + "\n\n" +
+      "Your private link to follow the submission, read the editor's decisions and send revisions:\n" + statusLink(env, id, tok) + "\n\n" +
+      "Keep this link private: anyone who has it can see the submission and act on it. If you lose it, request a new one at " +
+      (env.SITE_ORIGIN || "https://jmvm.informaze.org") + "/status.html with this email address." +
+      (level === "A" ? "\n\nThe formal proof is checked automatically. The check starts within 15 minutes and its result appears on the status page." : "") + SIGNOFF,
+      id, "receipt");
+    return json({ id, token: tok, emailed });
   } catch (e) {
     if (e instanceof Bad) return json({ error: e.message }, 400);
     throw e;
@@ -239,7 +294,7 @@ async function status(url, env) {
   }
   return json({ id: row.id, title: row.title, status: row.status, level: row.level, version: row.version || 1, created_at: row.created_at,
     updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checksOf(row), verify_run_url: row.verify_run_url,
-    article_url: row.article_url || null, repo_url: row.repo_url, commit_sha: row.commit_sha,
+    article_url: row.article_url || null, doi: row.zenodo_status === "published" ? row.doi : null, repo_url: row.repo_url, commit_sha: row.commit_sha,
     decision_letter: row.decision_at ? row.decision_letter : null, decision_at: row.decision_at || null, reports,
     can_revise: row.status === "revision_requested", can_upload_final: ["accepted", "published"].includes(row.status),
     final_name: row.final_name || null, events: ev.results });
@@ -256,13 +311,19 @@ async function revise(req, env) {
     const response = str(f.get("response"), 20000, true, "Response to the referees");
     const buf = await readPdf(f.get("paper"));
     let repo = row.repo_url, commit = row.commit_sha;
-    const newCommit = str(f.get("commit_sha"), 40, false, "Commit").toLowerCase();
-    const newRepo = str(f.get("repo_url"), 300, false, "Repository URL");
-    if (newRepo) { if (!GITHUB_REPO.test(newRepo)) throw new Bad("Repository must be a public GitHub repository URL"); repo = newRepo.replace(/\/$/, "").replace(/\.git$/, ""); }
-    if (newCommit) { if (!SHA.test(newCommit)) throw new Bad("Commit must be the full 40-character hash"); commit = newCommit; }
-    if (row.level === "A" && !newCommit) throw new Bad("Give the commit of the revised formal project (it may be the same as before)");
+    const archive = row.level === "A" ? await readArchive(f.get("project_archive")) : null;
+    if (archive) { repo = UPLOAD; commit = archive.hash; }
+    else {
+      const newCommit = str(f.get("commit_sha"), 40, false, "Commit").toLowerCase();
+      const newRepo = str(f.get("repo_url"), 300, false, "Repository URL");
+      if (newRepo) { if (!GIT_REPO.test(newRepo)) throw new Bad("Repository must be the https address of a public git repository"); repo = normRepo(newRepo); }
+      if (newCommit) { if (!SHA.test(newCommit)) throw new Bad("Commit must be the full 40-character hash"); commit = newCommit; }
+      if (row.level === "A" && !newCommit) throw new Bad("Give the commit of the revised formal project (it may be the same as before), or upload the revised project");
+      if (row.level === "A" && repo === UPLOAD) throw new Bad("This submission used an uploaded archive: upload the revised project, or give a repository and a commit");
+    }
     const v = (row.version || 1) + 1;
     const paper = f.get("paper");
+    if (archive) await env.FILES.put("source/" + row.id + "/" + archive.hash, archive.buf, { metadata: { size: archive.buf.byteLength, name: archive.name, at: now(), uploaded: true } });
     await env.FILES.put(paperKey(row.id, v), buf, { metadata: { name: String(paper.name || "paper.pdf").slice(0, 200), size: paper.size } });
     await env.DB.prepare("INSERT INTO revisions (submission_id, version, created_at, repo_url, commit_sha, response, paper_name, paper_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(row.id, v, now(), repo, commit, response, String(paper.name || "paper.pdf").slice(0, 200), paper.size).run();
@@ -358,11 +419,51 @@ async function sourcePut(req, url, env) {
   await log(env, id, "system", "source archived", commit.slice(0, 12));
   return json({ ok: true });
 }
+async function reviewSource(url, env) {
+  const rv = await refereeRow(env, url.searchParams.get("r"), url.searchParams.get("t"));
+  if (!rv) return json({ error: "This review link is not valid or has been withdrawn" }, 404);
+  const s = await env.DB.prepare("SELECT id, commit_sha FROM submissions WHERE id = ?").bind(rv.submission_id).first();
+  const v = s && s.commit_sha ? await env.FILES.get("source/" + s.id + "/" + s.commit_sha, { type: "arrayBuffer" }) : null;
+  if (!v) return json({ error: "The source archive is not available yet" }, 404);
+  const gz = new Uint8Array(v.slice(0, 2));
+  const ext = gz[0] === 0x1f && gz[1] === 0x8b ? ".tar.gz" : ".zip";
+  return new Response(v, { headers: { "content-type": "application/octet-stream", "content-disposition": "attachment; filename=\"" + s.id + "-project" + ext + "\"" } });
+}
 async function sourceGet(url, env) {
   const id = url.searchParams.get("id") || "", commit = (url.searchParams.get("commit") || "").toLowerCase();
   const v = await env.FILES.get("source/" + id + "/" + commit, { type: "arrayBuffer" });
   if (!v) return json({ error: "not found" }, 404);
   return new Response(v, { headers: { "content-type": "application/gzip" } });
+}
+
+// ---------- public: lost status links ----------
+// Sends fresh links for every submission whose corresponding email matches. Earlier links stop working.
+// The answer is the same whether or not the address matches, so the form cannot be used to probe addresses.
+async function recover(req, env) {
+  const ip = req.headers.get("cf-connecting-ip") || "unknown";
+  let b;
+  try { b = await req.json(); } catch { return json({ error: "expected JSON" }, 400); }
+  if (await limited(env, ip, "recover", 5)) return json({ error: "too many requests from this address; try again in an hour" }, 429);
+  const email = String(b.email || "").trim().toLowerCase().slice(0, 200);
+  if (!EMAIL.test(email)) return json({ error: "Give the corresponding author's email address" }, 400);
+  const answer = json({ ok: true, message: "If this address is the corresponding email of a submission, new links have been sent to it." });
+  if (!env.RESEND_KEY) return json({ error: "Email is not available at the moment; please try again later" }, 503);
+  const rows = (await env.DB.prepare("SELECT id, title FROM submissions WHERE lower(corresponding_email) = ? AND status != 'withdrawn' ORDER BY created_at")
+    .bind(email).all()).results;
+  if (!rows.length) return answer;
+  if (await env.FILES.get("recover/" + email)) return answer; // at most one message per address every 10 minutes
+  await env.FILES.put("recover/" + email, "1", { expirationTtl: 600 });
+  const lines = [];
+  for (const r of rows) {
+    const tok = token();
+    await env.DB.prepare("UPDATE submissions SET author_token_hash = ? WHERE id = ?").bind(await sha256(tok), r.id).run();
+    await log(env, r.id, "author", "status link reissued by email");
+    lines.push(r.id + "  " + r.title + "\n" + statusLink(env, r.id, tok));
+  }
+  await sendMail(env, email, "JMVM: your submission links",
+    "Someone, probably you, asked for new links to your submissions to the Journal of Machine-Verified Mathematics.\n\n" +
+    lines.join("\n\n") + "\n\nThese links replace all earlier ones, which no longer work. Keep them private." + SIGNOFF, rows[0].id, "link recovery");
+  return answer;
 }
 
 // ---------- public: board application ----------
@@ -439,6 +540,98 @@ async function published(req, env) {
   return json({ ok: true });
 }
 
+// ---------- DOIs through Zenodo ----------
+// The runner reserves a DOI before it builds the article (so the DOI is on the page and the PDF cover),
+// uploads the stamped PDF, and after the site is pushed asks for a sync, which uploads the files and publishes the record.
+// ZENODO_MODE "draft" stops before publishing (for tests); anything else publishes.
+const ZENODO = "https://zenodo.org/api/deposit/depositions";
+async function zenodo(env, method, url, body, ctype) {
+  const h = { authorization: "Bearer " + env.ZENODO_TOKEN, "user-agent": "jmvm-publisher/1.0 (+https://jmvm.informaze.org)" };
+  if (body !== undefined) h["content-type"] = ctype || "application/json";
+  const r = await fetch(url, { method, headers: h, body: body === undefined ? undefined : (ctype ? body : JSON.stringify(body)) });
+  const t = await r.text();
+  if (!r.ok) throw new Error("Zenodo " + method + " " + r.status + ": " + t.slice(0, 300));
+  return t ? JSON.parse(t) : {};
+}
+function zenodoName(n) {
+  const parts = String(n || "").trim().split(/\s+/);
+  return parts.length > 1 ? parts[parts.length - 1] + ", " + parts.slice(0, -1).join(" ") : parts[0] || "Unknown";
+}
+async function reserveDoi(req, env) {
+  const b = await req.json();
+  const row = await env.DB.prepare("SELECT * FROM submissions WHERE id = ? AND status = 'accepted'").bind(b.id || "").first();
+  if (!row) return json({ error: "not an accepted submission" }, 404);
+  if (row.doi) return json({ doi: row.doi });
+  if (!env.ZENODO_TOKEN) return json({ doi: null, reason: "no Zenodo token configured" });
+  const authors = JSON.parse(row.authors_json || "[]");
+  const md = {
+    upload_type: "publication", publication_type: "article", title: row.title,
+    creators: authors.map((a) => Object.assign({ name: zenodoName(a.name) }, a.affiliation ? { affiliation: a.affiliation } : {},
+      /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(a.orcid || "") ? { orcid: a.orcid } : {})),
+    description: "<p>" + String(row.abstract || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n\s*\n/g, "</p><p>") + "</p>",
+    access_right: "open", license: "cc-by-nc-nd-4.0", publication_date: new Date().toISOString().slice(0, 10),
+    journal_title: "Journal of Machine-Verified Mathematics", prereserve_doi: true,
+    notes: "Article " + String(b.number || "") + ". Verification level " + row.level + ".",
+    keywords: String(row.msc || "").split(/[,;]\s*/).filter(Boolean).map((x) => "MSC " + x.trim()),
+    related_identifiers: b.url ? [{ identifier: String(b.url), relation: "isIdenticalTo", resource_type: "publication-article" }] : [],
+  };
+  if (!md.keywords.length) delete md.keywords;
+  const d = await zenodo(env, "POST", ZENODO, { metadata: md });
+  const doi = d.metadata && d.metadata.prereserve_doi && d.metadata.prereserve_doi.doi;
+  if (!doi) throw new Error("Zenodo did not reserve a DOI");
+  await env.DB.prepare("UPDATE submissions SET doi = ?, zenodo_id = ?, zenodo_status = 'reserved', article_number = ? WHERE id = ?")
+    .bind(doi, d.id, String(b.number || "").slice(0, 40), row.id).run();
+  await log(env, row.id, "system", "DOI reserved", doi);
+  return json({ doi });
+}
+async function stampedPut(req, url, env) {
+  const id = url.searchParams.get("id") || "";
+  const buf = await req.arrayBuffer();
+  if (buf.byteLength > MAX_PDF + 2 * 1024 * 1024) return json({ error: "too large" }, 413);
+  await env.FILES.put("stamped/" + id, buf);
+  return json({ ok: true });
+}
+async function zenodoSync(env) {
+  if (!env.ZENODO_TOKEN) return json({ items: [] });
+  const rows = (await env.DB.prepare("SELECT id, zenodo_id, commit_sha, level, article_number FROM submissions WHERE status = 'published' AND zenodo_id IS NOT NULL AND zenodo_status IN ('reserved', 'error')").all()).results;
+  const out = [];
+  for (const r of rows) {
+    try {
+      const d = await zenodo(env, "GET", ZENODO + "/" + r.zenodo_id);
+      if (d.submitted) {
+        await env.DB.prepare("UPDATE submissions SET zenodo_status = 'published' WHERE id = ?").bind(r.id).run();
+        out.push({ id: r.id, state: "published" });
+        continue;
+      }
+      const base = r.article_number || r.id;
+      const pdf = await env.FILES.get("stamped/" + r.id, { type: "arrayBuffer" });
+      if (!pdf) throw new Error("stamped PDF missing");
+      await zenodo(env, "PUT", d.links.bucket + "/" + base + ".pdf", pdf, "application/octet-stream");
+      if (r.level === "A" && r.commit_sha) {
+        const src = await env.FILES.get("source/" + r.id + "/" + r.commit_sha, { type: "arrayBuffer" });
+        if (src) {
+          const gz = new Uint8Array(src.slice(0, 2));
+          await zenodo(env, "PUT", d.links.bucket + "/" + base + "-formal-project" + (gz[0] === 0x1f && gz[1] === 0x8b ? ".tar.gz" : ".zip"), src, "application/octet-stream");
+        }
+      }
+      if (env.ZENODO_MODE === "draft") {
+        await env.DB.prepare("UPDATE submissions SET zenodo_status = 'draft' WHERE id = ?").bind(r.id).run();
+        out.push({ id: r.id, state: "draft" });
+        continue;
+      }
+      await zenodo(env, "POST", ZENODO + "/" + r.zenodo_id + "/actions/publish", "", "application/json");
+      await env.DB.prepare("UPDATE submissions SET zenodo_status = 'published' WHERE id = ?").bind(r.id).run();
+      await log(env, r.id, "system", "DOI registered (Zenodo record published)");
+      out.push({ id: r.id, state: "published" });
+    } catch (e) {
+      await env.DB.prepare("UPDATE submissions SET zenodo_status = 'error' WHERE id = ?").bind(r.id).run();
+      await log(env, r.id, "system", "Zenodo sync failed", String(e.message || e).slice(0, 500));
+      out.push({ id: r.id, state: "error", error: String(e.message || e).slice(0, 300) });
+    }
+  }
+  return json({ items: out });
+}
+
 // ---------- editor back end ----------
 async function admin(req, url, env) {
   const p = url.pathname.slice("/api/admin/".length);
@@ -492,6 +685,15 @@ async function admin(req, url, env) {
       await log(env, b.id, "editor", "verification requeued");
     }
     return json({ ok: true });
+  }
+  if (p === "source") {
+    const id = url.searchParams.get("id") || "";
+    const s = await env.DB.prepare("SELECT commit_sha FROM submissions WHERE id = ?").bind(id).first();
+    const v = s && s.commit_sha ? await env.FILES.get("source/" + id + "/" + s.commit_sha, { type: "arrayBuffer" }) : null;
+    if (!v) return json({ error: "no source archive yet" }, 404);
+    const gz = new Uint8Array(v.slice(0, 2));
+    return new Response(v, { headers: { "content-type": "application/octet-stream",
+      "content-disposition": "attachment; filename=\"" + id + "-project" + (gz[0] === 0x1f && gz[1] === 0x8b ? ".tar.gz" : ".zip") + "\"" } });
   }
   if (p === "final") {
     const id = url.searchParams.get("id") || "";
