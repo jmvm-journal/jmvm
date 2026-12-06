@@ -5,7 +5,8 @@ Everything the editorial office does, in the order it happens.
 The system sends two kinds of email by itself, from `jmvm@informaze.org` through Resend: the submission
 receipt with the author's private link, and new links when an author asks for them on the status page.
 Every other message (referee invitations, decision letters) is shown in the back end as text to copy into
-your own mail client. Replies to `jmvm@informaze.org` are not read unless an email routing rule is added.
+your own mail client. All mail to any `@informaze.org` address, including replies to `jmvm@informaze.org`,
+is forwarded to `informazepublishing@gmail.com` (Cloudflare Email Routing, catch-all rule).
 
 ## Addresses
 
