@@ -1,0 +1,110 @@
+<!--{"title": "Submit a paper", "nav": "authors", "desc": "Submit a paper with a machine-checked proof to the Journal of Machine-Verified Mathematics. The formal proof is verified automatically; there are no fees.", "head": "<style>.form{max-width:760px}.form fieldset{border:0;border-top:2px solid var(--rule);margin:28px 0 0;padding:16px 0 0}.form legend{font-weight:600;font-size:21px;padding:0 10px 0 0}.f{display:grid;gap:6px;margin:16px 0}.f label{font-weight:600}.f small{color:var(--mute);font-size:14px}.f input,.f select,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.f input:focus,.f select:focus,.f textarea:focus{outline:3px solid var(--seal);outline-offset:1px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0 16px}.au{border:1px solid var(--hair);padding:4px 14px 10px;margin:10px 0}.au .two{align-items:end}.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0}.chk input{width:22px;height:22px;flex:none;margin-top:2px}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:16px 18px;margin-top:20px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}button.btn{font:inherit;cursor:pointer}</style>"}-->
+<section class="band"><div class="wrap">
+<h1>Submit a paper</h1>
+<p class="lede">Send the paper and point to the formal proof. The proof is built and checked automatically; you can follow the result on your status page.</p>
+<p class="meta"><strong>Pilot.</strong> The submission system is being tested before launch. Submissions are received, stored privately and verified, but editorial decisions will only be made once the editorial board is in place. Read the <a href="{pre}authors.html">guide for authors</a> first.</p>
+
+<form id="sub" class="form" novalidate>
+<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+<fieldset><legend>The paper</legend>
+<div class="f"><label for="article_type">Article type</label>
+<select id="article_type" name="article_type"><option value="research">Research article</option><option value="note">Short note</option><option value="verification">Verification of a published result</option></select></div>
+<div class="f"><label for="title">Title</label><input id="title" name="title" required maxlength="300"></div>
+<div class="f"><label for="abstract">Abstract</label><textarea id="abstract" name="abstract" required maxlength="5000"></textarea></div>
+<div class="f"><label for="msc">MSC 2020 classes</label><input id="msc" name="msc" placeholder="11B05, 11B83"></div>
+<div class="f"><label for="paper">Paper (PDF, up to 20 MB)</label><input id="paper" name="paper" type="file" accept="application/pdf,.pdf" required><small>LaTeX sources are requested after acceptance.</small></div>
+</fieldset>
+
+<fieldset><legend>Authors</legend>
+<div id="authors"></div>
+<button type="button" class="btn" id="addau">Add another author</button>
+<div class="f"><label for="corresponding_email">Corresponding author's email</label><input id="corresponding_email" name="corresponding_email" type="email" required autocomplete="email"><small>Used only for this submission.</small></div>
+</fieldset>
+
+<fieldset><legend>Verification</legend>
+<div class="f"><label for="level">Verification level claimed</label>
+<select id="level" name="level"><option value="A">A: fully formal (proof checked by a proof assistant)</option><option value="B">B: certified computation</option><option value="C">C: human-verified, AI use disclosed</option></select>
+<small><a href="{pre}about.html#levels">What the levels mean</a></small></div>
+<div id="formal">
+<div class="two">
+<div class="f"><label for="proof_assistant">Proof assistant</label><select id="proof_assistant" name="proof_assistant"><option>Lean 4</option></select><small>Other systems are planned.</small></div>
+<div class="f"><label for="registry_id">Registry ID (optional)</label><input id="registry_id" name="registry_id" placeholder="PALOMAR-2026-..."></div>
+</div>
+<div class="f"><label for="repo_url">Public GitHub repository</label><input id="repo_url" name="repo_url" placeholder="https://github.com/owner/project"></div>
+<div class="f"><label for="commit_sha">Commit to verify (full 40-character hash)</label><input id="commit_sha" name="commit_sha" pattern="[0-9a-f]{40}" placeholder="880d923260c4553da6747f3893b42eddc36323b5" autocomplete="off" spellcheck="false"><small>The project needs a <code>comparator.json</code> naming the statement module, the proof module and the theorems, as described in the <a href="{pre}authors.html#formal">guide</a>.</small></div>
+<div class="f"><label for="correspondence">Correspondence table</label><textarea id="correspondence" name="correspondence" placeholder="Theorem 1.1 -> Namespace.main_theorem"></textarea><small>One line per numbered result in the paper.</small></div>
+</div>
+</fieldset>
+
+<fieldset><legend>Provenance</legend>
+<div class="f"><label for="problem_source">Problem source</label><textarea id="problem_source" name="problem_source" placeholder="Who posed the problem, where, and links"></textarea></div>
+<div class="f"><label for="ai_use">AI-use statement</label><textarea id="ai_use" name="ai_use" required placeholder="Models used and their role; what the human authors did; whether anyone else has read the argument. Write None if no AI was used."></textarea><small>See the <a href="{pre}policies.html#ai">AI-use policy</a>.</small></div>
+<div class="f"><label for="prior_search">Search for earlier proofs</label><textarea id="prior_search" name="prior_search" placeholder="Where you looked and what you found"></textarea></div>
+</fieldset>
+
+<fieldset><legend>Statement</legend>
+<label class="chk"><input type="checkbox" id="confirm" name="confirm" value="yes"><span>All authors have read the paper, understand the main argument, take responsibility for the submission, and agree to its submission. The work is not under consideration elsewhere.</span></label>
+</fieldset>
+
+<div class="btnrow"><button class="btn solid" type="submit" id="go">Submit</button></div>
+<div id="out" class="out" hidden role="status" aria-live="polite"></div>
+</form>
+</div></section>
+<script>
+{
+const API = "https://jmvm-api.informaze.org";
+const box = document.getElementById("authors");
+let n = 0;
+function addAuthor() {
+  n++;
+  const d = document.createElement("div");
+  d.className = "au";
+  d.innerHTML = '<div class="two"><div class="f"><label for="an' + n + '">Name</label><input id="an' + n + '" class="a-name" autocomplete="name"></div>' +
+    '<div class="f"><label for="aa' + n + '">Affiliation</label><input id="aa' + n + '" class="a-aff"></div>' +
+    '<div class="f"><label for="ae' + n + '">Email</label><input id="ae' + n + '" class="a-email" type="email"></div>' +
+    '<div class="f"><label for="ao' + n + '">ORCID (optional)</label><input id="ao' + n + '" class="a-orcid" placeholder="0000-0000-0000-0000"></div></div>' +
+    (n > 1 ? '<button type="button" class="btn rm">Remove this author</button>' : "");
+  box.appendChild(d);
+  const rm = d.querySelector(".rm");
+  if (rm) rm.addEventListener("click", () => d.remove());
+}
+addAuthor();
+document.getElementById("addau").addEventListener("click", addAuthor);
+const level = document.getElementById("level");
+const formal = document.getElementById("formal");
+level.addEventListener("change", () => { formal.hidden = level.value !== "A"; });
+
+const form = document.getElementById("sub");
+const out = document.getElementById("out");
+const go = document.getElementById("go");
+function show(cls, html) { out.hidden = false; out.className = "out " + cls; out.innerHTML = html; out.scrollIntoView({ block: "nearest" }); }
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(form);
+  const authors = Array.from(box.querySelectorAll(".au")).map((d) => ({
+    name: d.querySelector(".a-name").value.trim(), affiliation: d.querySelector(".a-aff").value.trim(),
+    email: d.querySelector(".a-email").value.trim(), orcid: d.querySelector(".a-orcid").value.trim() })).filter((a) => a.name);
+  fd.set("authors", JSON.stringify(authors));
+  if (!document.getElementById("confirm").checked) fd.delete("confirm");
+  if (level.value !== "A") { ["repo_url", "commit_sha", "correspondence", "proof_assistant"].forEach((k) => fd.delete(k)); }
+  go.disabled = true; go.textContent = "Uploading…";
+  try {
+    const r = await fetch(API + "/api/submit", { method: "POST", body: fd });
+    const d = await r.json();
+    if (!r.ok) { show("bad", "<strong>Not submitted.</strong> " + esc(d.error || "Please try again.")); return; }
+    const link = new URL("status.html", location.href);
+    link.searchParams.set("id", d.id); link.searchParams.set("token", d.token);
+    show("ok", "<strong>Received.</strong> Your submission ID is <code>" + esc(d.id) + "</code>.<br>Keep this private link to follow your submission; it is shown only once:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
+      (level.value === "A" ? "<br>Verification starts within 15 minutes and usually takes 20 to 40 minutes." : ""));
+    form.querySelectorAll("input,textarea,select,button").forEach((el) => { el.disabled = true; });
+  } catch (err) {
+    show("bad", "<strong>Not submitted.</strong> The submission service could not be reached. Please try again later.");
+  } finally {
+    if (out.className.indexOf("ok") < 0) { go.disabled = false; go.textContent = "Submit"; }
+  }
+});
+}
+</script>

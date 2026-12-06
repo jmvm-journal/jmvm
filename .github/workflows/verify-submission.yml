@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: verify-${{ inputs.submission_id }}
@@ -38,6 +39,12 @@ jobs:
         run: |
           echo "${{ inputs.commit }}" | grep -Eq '^[0-9a-f]{40}$' || { echo "commit must be a full 40-character hash"; exit 1; }
           echo "${{ inputs.repository }}" | grep -Eq '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$' || { echo "only public GitHub repositories are accepted here"; exit 1; }
+
+      - name: Install bubblewrap (sandbox used by lake comparator)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          # Ubuntu 24.04 blocks unprivileged user namespaces by default; bwrap needs them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
       - name: Install elan (Lean toolchain manager)
         run: |
@@ -66,6 +73,25 @@ jobs:
           name: ${{ inputs.submission_id }}
           path: out/
           retention-days: 90
+
+      - name: Report result to the submission system
+        if: always() && startsWith(inputs.submission_id, 'S-')
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SID: ${{ inputs.submission_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = "out/%s.json" % os.environ["SID"]
+          try:
+              rec = json.load(open(path))
+          except Exception as e:
+              rec = {"pass": False, "checks": {"build": {"pass": False}}, "error": "verification did not produce a record: %s" % e}
+          json.dump({"id": os.environ["SID"], "run_url": os.environ["RUN_URL"], "record": rec}, open("result.json", "w"))
+          PY
+          ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          curl -sf -X POST -H "Authorization: Bearer $ID_TOKEN" -H "Content-Type: application/json" \
+            --data @result.json https://jmvm-api.informaze.org/api/result
 
       - name: Fail if verification failed
         if: steps.verify.outcome != 'success'

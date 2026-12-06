@@ -23,6 +23,7 @@ NAV = [
     ("articles", "articles/index.html", "Articles"),
     ("authors", "authors.html", "For authors"),
     ("policies", "policies.html", "Policies"),
+    ("board", "board.html", "Editorial board"),
     ("about", "about.html", "About"),
 ]
 
@@ -51,8 +52,8 @@ def page(rel_out, header, body):
     )
     notice = header.get(
         "notice",
-        'This journal is in preparation and is not yet accepting submissions. '
-        'Articles marked <strong>Demonstration</strong> show the format only.',
+        'This journal is in preparation. Submissions are open as a pilot and the '
+        '<a href="%sboard.html">editorial board</a> is being formed. Articles marked <strong>Demonstration</strong> show the format only.' % pre,
     )
     title = header["title"]
     full_title = title if title == JOURNAL else "%s | %s" % (title, JOURNAL)
@@ -83,7 +84,7 @@ def page(rel_out, header, body):
 <div><h4>{journal}</h4><p>{tagline}.</p><p>Diamond open access: free to read, free to publish.</p></div>
 <div><h4>Journal</h4><p><a href="{pre}about.html">Aims and scope</a></p><p><a href="{pre}about.html#levels">Verification levels</a></p><p><a href="{pre}about.html#independence">Editorial independence</a></p></div>
 <div><h4>Authors</h4><p><a href="{pre}authors.html">Submission guide</a></p><p><a href="{pre}policies.html#ai">AI-use policy</a></p><p><a href="{pre}policies.html#archiving">Archiving and identifiers</a></p></div>
-<div><h4>Status</h4><p>In preparation. ISSN, publisher and editorial board will be announced before the first article is published.</p></div>
+<div><h4>Status</h4><p>In preparation. ISSN, publisher and editorial board will be announced before the first article is published.</p><p><a href="{pre}board.html">Join the editorial board</a></p></div>
 </div></footer>
 </body>
 </html>

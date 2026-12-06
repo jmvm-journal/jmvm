@@ -24,6 +24,24 @@ pipeline/
 records/demo-erdos424.json   verification record of the demonstration project
 ```
 
+## Submission system
+
+```
+worker/src/index.js   Cloudflare Worker at https://jmvm-api.informaze.org: submission API, author status, board applications,
+                      verification queue, and the editor back end at /admin
+worker/src/admin.js   editor back end page (sign in with the editor key)
+worker/schema.sql     D1 database schema
+worker/deploy_worker.py   creates D1 + KV, uploads the Worker, binds the custom domain (Cloudflare API)
+content/submit.html   submission form; content/status.html author status page (private link)
+.github/workflows/queue.yml   every 15 minutes: fetch queued submissions and start verify-submission runs
+```
+
+Paper PDFs are kept in Workers KV, records in D1. The verification runner authenticates to the API with a
+GitHub Actions OIDC token (signature, issuer, audience `jmvm-api`, repository and branch are checked), so no
+shared secret is stored in GitHub. The editor key lives only in the Worker and in the publisher's own key file.
+To redeploy the Worker: bundle with `wrangler deploy --dry-run --outdir dist`, then run deploy_worker.py with
+dist/index.js and schema.sql beside it.
+
 ## Build the site
 
 ```
@@ -61,10 +79,9 @@ First build took about 16 minutes on 2 cores after downloading the Mathlib cache
 
 ## Known limits of the prototype
 
-- The statement check compares pretty-printed elaborated terms. The Lean FRO Comparator tool
-  (used by Palomar) compares kernel exports and should replace it before launch.
+- Lean FRO's Comparator (`lake comparator`, Lean 4.35 and later) is the authoritative check; the pp.all comparison
+  is kept as a fast cross-check and for older toolchains.
 - The code browser shows source with cross-links but no hover goal states. Verso or LeanInk output can be added later.
-- No submission form or editorial back end yet; those are the next phase.
 - The demonstration article reuses an Apache-2.0 project to show the format. Its pages carry
   `noindex` so search engines do not list it as a publication. Remove it before launch.
 

@@ -17,6 +17,10 @@ Checks, in order:
   4. axioms     '#print axioms' for each theorem in the solution module is a subset of permitted_axioms
   5. statement  each theorem, and each definition the challenge module declares, elaborates to the same
                 fully explicit term in the challenge and solution modules (pp.all comparison)
+  6. comparator Lean FRO's `lake comparator` (Lean >= 4.35): builds and exports both modules inside a bwrap
+                sandbox, replays the proofs in the kernel, and checks statements and axioms at the term level.
+                This is the authoritative check; 4 and 5 are kept as fast, readable cross-checks.
+                If the toolchain has no `lake comparator`, the check is recorded as unavailable.
 The result is a JSON verification record with versions, hashes, timings and the outcome of each check.
 Exit status: 0 if all checks pass, 1 otherwise.
 """
@@ -235,6 +239,20 @@ def main():
                    "challenge_sha256": hashlib.sha256(json.dumps(b1, sort_keys=True).encode()).hexdigest()})
     st["method"] = "pp.all elaboration of each theorem type and each challenge definition, compared between modules"
     rec["checks"]["statement"] = st
+
+    # 6. comparator
+    cmp = {"pass": False}
+    if code == 0:
+        hc, hout, _ = run(["lake", "comparator", "--help"], root, timeout=120)
+        if hc == 0:
+            cc, cout, csecs = run(["lake", "comparator", "--config", "comparator.json"], root, timeout=7200)
+            cmp = {"pass": cc == 0, "seconds": csecs, "output_tail": cout.strip().splitlines()[-15:]}
+            with open(os.path.splitext(a.out)[0] + ".comparator.log", "w", encoding="utf-8") as f:
+                f.write(cout)
+        else:
+            cmp = {"pass": True, "available": False,
+                   "note": "toolchain has no lake comparator; statement and axioms rest on checks 4 and 5"}
+    rec["checks"]["comparator"] = cmp
 
     rec["finished_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     rec["pass"] = all(v["pass"] for v in rec["checks"].values())

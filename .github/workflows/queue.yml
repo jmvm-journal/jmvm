@@ -1,0 +1,40 @@
+# Poll the submission API for queued verifications and start one verify-submission run per item.
+name: queue
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  id-token: write
+
+concurrency:
+  group: queue
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch queue and dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API: https://jmvm-api.informaze.org
+        run: |
+          # Authenticate to the submission API with a GitHub-signed OIDC token (audience jmvm-api).
+          ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          curl -sf -H "Authorization: Bearer $ID_TOKEN" "$API/api/queue" > queue.json
+          python3 - <<'PY'
+          import json, subprocess
+          items = json.load(open("queue.json"))["items"]
+          print("queued:", len(items))
+          for it in items:
+              subprocess.run(["gh", "workflow", "run", "verify-submission.yml", "--repo", "${{ github.repository }}",
+                              "-f", "submission_id=" + it["id"], "-f", "repository=" + it["repository"],
+                              "-f", "commit=" + it["commit"]], check=True)
+              print("dispatched", it["id"])
+          PY

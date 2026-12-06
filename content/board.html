@@ -1,0 +1,87 @@
+<!--{"title": "Editorial board", "nav": "board", "head": "<style>.f{display:grid;gap:6px;margin:14px 0}.f label{font-weight:600}.f input,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 16px}.chk{display:flex;gap:10px;align-items:center;margin:6px 0}.chk input{width:22px;height:22px}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:14px 16px;margin-top:16px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}</style>", "desc": "The editorial board of the Journal of Machine-Verified Mathematics is being formed. Mathematicians and formalization experts are invited to apply as editors, referees and advisors."}-->
+<section class="band"><div class="wrap doc">
+<nav class="toc" aria-label="On this page">
+<a href="#roles">Roles</a>
+<a href="#who">Who we are looking for</a>
+<a href="#apply">How to apply</a>
+<a href="#commitment">What we commit to</a>
+</nav>
+<div class="prose">
+<h1>Editorial board</h1>
+<p class="lede">The board is being formed. We invite mathematicians and formalization experts to join as founding editors, referees and advisors.</p>
+<p>The journal needs people who can judge whether a machine-checked result is new, whether it matters, and whether its paper explains it. You do not need to be an expert in Lean or in AI. Editors of founding boards shape the journal's scope, standards and policies.</p>
+
+<h2 id="roles">Roles</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Role</th><th>What it involves</th><th>Typical load</th></tr></thead>
+<tbody>
+<tr><td data-l="Role">Editor-in-chief</td><td data-l="Involves">Sets editorial direction with the board, takes final decisions, appoints editors</td><td data-l="Load">A few hours a week</td></tr>
+<tr><td data-l="Role">Handling editor</td><td data-l="Involves">Checks scope and the formal statement against the paper, chooses referees, recommends decisions in one area of mathematics</td><td data-l="Load">One to three submissions a month</td></tr>
+<tr><td data-l="Role">Formalization editor</td><td data-l="Involves">Advises on formal statements, verification levels, unusual formal work, and support for new proof assistants</td><td data-l="Load">On request</td></tr>
+<tr><td data-l="Role">Referee</td><td data-l="Involves">Judges novelty, significance and exposition of a paper in your area; no line-by-line proof checking</td><td data-l="Load">When invited, as for any journal</td></tr>
+<tr><td data-l="Role">Advisory board</td><td data-l="Involves">Reviews policies once a year, advises on AI use and verification standards</td><td data-l="Load">A few hours a year</td></tr>
+</tbody></table></div>
+
+<h2 id="who">Who we are looking for</h2>
+<ul>
+<li>Research mathematicians in any area, especially combinatorics, number theory, analysis and geometry, where machine-checked results are appearing fastest.</li>
+<li>People with experience of a proof assistant (Lean, Isabelle, Rocq or another) and of formal libraries such as Mathlib.</li>
+<li>Researchers working on AI for mathematics who care about how its results enter the literature.</li>
+<li>Early-career researchers are welcome as handling editors and referees.</li>
+</ul>
+
+<h2 id="apply">How to apply</h2>
+<p>Fill in the form below. Applications are read by a person, and every applicant receives a reply. You may also use it to send suggestions or criticism of the policies on this site.</p>
+<form id="ap" novalidate>
+<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="two">
+<div class="f"><label for="name">Name</label><input id="name" name="name" required autocomplete="name"></div>
+<div class="f"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+<div class="f"><label for="position">Position</label><input id="position" name="position" placeholder="Professor, postdoc, PhD student"></div>
+<div class="f"><label for="institution">Institution</label><input id="institution" name="institution" autocomplete="organization"></div>
+</div>
+<fieldset class="f" style="border:0;padding:0;margin:16px 0"><legend style="font-weight:600;margin-bottom:6px">Roles you are interested in</legend>
+<label class="chk"><input type="checkbox" name="roles" value="Editor-in-chief"><span>Editor-in-chief</span></label>
+<label class="chk"><input type="checkbox" name="roles" value="Handling editor"><span>Handling editor</span></label>
+<label class="chk"><input type="checkbox" name="roles" value="Formalization editor"><span>Formalization editor</span></label>
+<label class="chk"><input type="checkbox" name="roles" value="Referee"><span>Referee</span></label>
+<label class="chk"><input type="checkbox" name="roles" value="Advisory board"><span>Advisory board</span></label>
+<label class="chk"><input type="checkbox" name="roles" value="Feedback only"><span>No role, feedback only</span></label>
+</fieldset>
+<div class="f"><label for="areas">Areas of mathematics (MSC classes or words)</label><input id="areas" name="areas" required></div>
+<div class="f"><label for="assistants">Proof assistants you use (if any)</label><input id="assistants" name="assistants" placeholder="Lean, Isabelle, Rocq"></div>
+<div class="f"><label for="publications_url">Publication list</label><input id="publications_url" name="publications_url" placeholder="zbMATH, MathSciNet, ORCID or personal page"></div>
+<div class="f"><label for="statement">What would you want this journal to be?</label><textarea id="statement" name="statement" maxlength="4000"></textarea></div>
+<button class="btn solid" type="submit" id="apgo" style="font:inherit;cursor:pointer">Send application</button>
+<div id="apout" class="out" hidden role="status" aria-live="polite"></div>
+</form>
+
+<h2 id="commitment">What we commit to</h2>
+<ul>
+<li>Editorial decisions belong to the editors; the publisher has no say in them (<a href="{pre}about.html#independence">editorial independence</a>).</li>
+<li>The journal title and policies belong to the board, which may move the journal to another publisher.</li>
+<li>No article processing charges, ever.</li>
+<li>Board members are listed with their consent only. No one is listed before they have agreed in writing.</li>
+</ul>
+</div>
+</div></section>
+<script>
+{
+const API = "https://jmvm-api.informaze.org";
+const f = document.getElementById("ap"), out = document.getElementById("apout"), go = document.getElementById("apgo");
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+f.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(f);
+  if (!fd.getAll("roles").length) { out.hidden = false; out.className = "out bad"; out.textContent = "Choose at least one role, or Feedback only."; return; }
+  go.disabled = true;
+  try {
+    const r = await fetch(API + "/api/apply", { method: "POST", body: fd });
+    const d = await r.json();
+    out.hidden = false;
+    if (r.ok) { out.className = "out ok"; out.innerHTML = "<strong>Thank you.</strong> Your application has been received. We will reply by email."; f.querySelectorAll("input,textarea,button").forEach((el) => { el.disabled = true; }); }
+    else { out.className = "out bad"; out.innerHTML = "<strong>Not sent.</strong> " + esc(d.error || "Please try again."); go.disabled = false; }
+  } catch (err) { out.hidden = false; out.className = "out bad"; out.textContent = "The service could not be reached. Please try again later."; go.disabled = false; }
+});
+}
+</script>

@@ -1,0 +1,37 @@
+<!--{"title": "Submission status", "nav": "authors", "noindex": true, "desc": "Follow the status and verification of your submission.", "head": "<style>.st{max-width:760px}.card{border:2px solid var(--rule);padding:20px;margin-top:18px}.checks{list-style:none;padding:0}.checks li{display:flex;gap:10px;align-items:center;margin:8px 0}.dot{width:22px;height:22px;border:1.5px solid #111;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}.dot.y{background:var(--seal);color:#111}.dot.n{background:#b00020;color:#fff;border-color:#b00020}.tl{list-style:none;padding:0;border-left:2px solid var(--hair);margin-left:6px}.tl li{padding:4px 0 4px 14px}.tl time{color:var(--mute);font-size:14px;margin-right:8px}</style>"}-->
+<section class="band"><div class="wrap st">
+<h1>Submission status</h1>
+<div id="box" class="card"><p>Loading…</p></div>
+<p class="meta">This page is private to whoever holds its link. Status changes appear here; editors will also write to the corresponding author.</p>
+</div></section>
+<script>
+{
+const API = "https://jmvm-api.informaze.org";
+const box = document.getElementById("box");
+const q = new URLSearchParams(location.search);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const label = { submitted: "Received", desk_review: "With the editor", under_review: "Under review", revision_requested: "Revision requested",
+  accepted: "Accepted", rejected: "Declined", withdrawn: "Withdrawn" };
+const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Failed" };
+const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
+  axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
+async function load() {
+  if (!q.get("id") || !q.get("token")) { box.innerHTML = "<p>This link is incomplete. Use the full link you received after submitting.</p>"; return; }
+  try {
+    const r = await fetch(API + "/api/status?id=" + encodeURIComponent(q.get("id")) + "&token=" + encodeURIComponent(q.get("token")));
+    const d = await r.json();
+    if (!r.ok) { box.innerHTML = "<p>" + esc(d.error) + "</p>"; return; }
+    const checks = d.verify_checks ? "<ul class='checks'>" + Object.entries(d.verify_checks).map(([k, v]) =>
+      "<li><span class='dot " + (v ? "y" : "n") + "'>" + (v ? "✓" : "✕") + "</span>" + esc(names[k] || k) + "</li>").join("") + "</ul>" : "";
+    box.innerHTML = "<p class='meta' style='margin:0'><code>" + esc(d.id) + "</code> · level " + esc(d.level) + "</p><h2 style='margin:.3em 0 .6em'>" + esc(d.title) + "</h2>" +
+      "<dl class='kv'><dt>Status</dt><dd><strong>" + esc(label[d.status] || d.status) + "</strong></dd><dt>Verification</dt><dd>" + esc(vlabel[d.verify_status] || d.verify_status) +
+      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd><dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" +
+      checks + "<h3>History</h3><ul class='tl'>" + d.events.map((e) => "<li><time>" + esc(e.at.slice(0, 16).replace("T", " ")) + "</time>" + esc(e.kind) + "</li>").join("") + "</ul>";
+    if (d.verify_status === "queued" || d.verify_status === "running") setTimeout(load, 60000);
+  } catch (e) {
+    box.innerHTML = "<p>The status service could not be reached. Please try again later.</p>";
+  }
+}
+load();
+}
+</script>

@@ -2,3 +2,6 @@ site/
 __pycache__/
 work/
 out/
+.dev.vars
+.wrangler/
+node_modules/

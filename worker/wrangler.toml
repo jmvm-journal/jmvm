@@ -1,0 +1,15 @@
+name = "jmvm-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+SITE_ORIGIN = "https://jmvm.informaze.org"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jmvm"
+database_id = "REPLACED_AT_DEPLOY"
+
+[[kv_namespaces]]
+binding = "FILES"
+id = "REPLACED_AT_DEPLOY"
