@@ -28,11 +28,9 @@ NAV = [
 ]
 
 MARK = (
-    '<svg class="mk" viewBox="0 0 34 34" aria-hidden="true">'
-    '<rect x="1" y="1" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"/>'
-    '<path d="M7 11h13M7 16h9M7 21h11" stroke="currentColor" stroke-width="2"/>'
-    '<circle cx="24.5" cy="22.5" r="6.5" fill="#ffe600" stroke="#111" stroke-width="1.5"/>'
-    '<path d="M21.6 22.6l2 2 3.6-4" fill="none" stroke="#111" stroke-width="1.8"/></svg>'
+    '<svg class="mk" viewBox="0 0 96 96" aria-hidden="true">'
+    '<circle cx="48" cy="48" r="44" fill="#ffe600" stroke="#111" stroke-width="5"/>'
+    '<path d="M29 49 L43 63 L68 33" fill="none" stroke="#111" stroke-width="10" stroke-linecap="square"/></svg>'
 )
 
 FONTS = (
@@ -82,6 +80,9 @@ def page(rel_out, header, body):
 <meta property="og:description" content="{desc}">
 <meta property="og:site_name" content="{journal}">
 {fonts}
+<link rel="icon" href="{pre}favicon.ico" sizes="48x48">
+<link rel="icon" href="{pre}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{pre}apple-touch-icon.png">
 <link rel="stylesheet" href="{pre}assets/site.css">
 {robots}{head}
 </head>
