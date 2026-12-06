@@ -571,6 +571,7 @@ async function reserveDoi(req, env) {
     description: "<p>" + String(row.abstract || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n\s*\n/g, "</p><p>") + "</p>",
     access_right: "open", license: "cc-by-nc-nd-4.0", publication_date: new Date().toISOString().slice(0, 10),
     journal_title: "Journal of Machine-Verified Mathematics", prereserve_doi: true,
+    communities: [{ identifier: "jmvm" }], // https://zenodo.org/communities/jmvm
     notes: "Article " + String(b.number || "") + ". Verification level " + row.level + ".",
     keywords: String(row.msc || "").split(/[,;]\s*/).filter(Boolean).map((x) => "MSC " + x.trim()),
     related_identifiers: b.url ? [{ identifier: String(b.url), relation: "isIdenticalTo", resource_type: "publication-article" }] : [],

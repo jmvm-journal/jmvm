@@ -19,6 +19,7 @@ is forwarded to `informazepublishing@gmail.com` (Cloudflare Email Routing, catch
 | Email key (send only) | `F:\onec\vps-access\resend-key.txt` (Resend; domain informaze.org) |
 | Zenodo token | `F:\onec\zenodo_token.txt` (scopes deposit:write, deposit:actions) |
 | DOIs | Zenodo records, prefix 10.5281 (registered with DataCite) |
+| Zenodo community | https://zenodo.org/communities/jmvm (every article is added; only members can submit) |
 
 ## The life of a submission
 
