@@ -1,1 +1,15 @@
-[]
+[
+ {
+  "number": "JMVM-2026-001",
+  "submission_id": "S-2026-JCUEQ3",
+  "slug": "jmvm-2026-001-system-test-hofstadter-set-density-not",
+  "path": "articles/jmvm-2026-001-system-test-hofstadter-set-density-not/index.html",
+  "title": "SYSTEM TEST: Hofstadter set density (not a real submission)",
+  "authors": [
+   "Ada Author"
+  ],
+  "level": "A",
+  "msc": "",
+  "published": "2026-12-06"
+ }
+]
