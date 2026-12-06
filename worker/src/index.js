@@ -285,7 +285,7 @@ async function status(url, env) {
   const tok = url.searchParams.get("token") || "";
   const row = await authorRow(env, id, tok);
   if (!row) return json({ error: "No submission with this ID and access key" }, 404);
-  const ev = await env.DB.prepare("SELECT at, kind FROM events WHERE submission_id = ? AND actor != 'editor-private' ORDER BY id").bind(id).all();
+  const ev = await env.DB.prepare("SELECT at, kind FROM events WHERE submission_id = ? AND actor != 'editor-private' AND kind NOT LIKE 'Zenodo%' AND kind NOT LIKE 'email failed%' AND kind != 'DOI reserved' ORDER BY id").bind(id).all();
   let reports = [];
   if (row.decision_at) {
     const rv = await env.DB.prepare("SELECT comments_author, recommendation FROM reviews WHERE submission_id = ? AND status = 'submitted' AND version = ? ORDER BY submitted_at")
