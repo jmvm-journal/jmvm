@@ -482,6 +482,11 @@ async function admin(req, url, env) {
     if (typeof b.notes === "string") {
       await env.DB.prepare("UPDATE submissions SET editor_notes = ? WHERE id = ?").bind(b.notes.slice(0, 20000), b.id).run();
     }
+    if (b.unpublish) {
+      // after the article files are removed from the site repository: status back to accepted so it can be republished
+      await env.DB.prepare("UPDATE submissions SET published_at = NULL, article_url = NULL, status = 'accepted', updated_at = ? WHERE id = ?").bind(now(), b.id).run();
+      await log(env, b.id, "editor", "unpublished");
+    }
     if (b.requeue) {
       await env.DB.prepare("UPDATE submissions SET verify_status = 'queued', verify_updated_at = ? WHERE id = ? AND repo_url != ''").bind(now(), b.id).run();
       await log(env, b.id, "editor", "verification requeued");

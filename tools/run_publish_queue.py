@@ -51,7 +51,7 @@ def main():
                 sh("git", "checkout", "--quiet", sub["commit_sha"], cwd=proj)
                 sh("git", "archive", "--format=tar.gz", "-o", os.path.abspath(tgz), sub["commit_sha"], cwd=proj)
             args += ["--project", proj, "--source-archive", tgz]
-        path = subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1]
+        path = subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout.strip().splitlines()[-1]
         done.append((sid, SITE + "/" + path))
         print("built", sid, path)
     if not done:

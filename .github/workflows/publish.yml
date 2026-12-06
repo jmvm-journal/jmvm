@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PDF tools
-        run: pip install --quiet pypdf reportlab && (ls /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core))
+        run: python3 -m pip install --quiet --break-system-packages pypdf reportlab && python3 -c 'import pypdf, reportlab; print("pdf tools ok")' && (ls /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core))
       - name: Publish accepted submissions
         id: pub
         env:
