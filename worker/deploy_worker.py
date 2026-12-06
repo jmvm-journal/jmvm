@@ -57,6 +57,13 @@ def main():
         r = call("POST", "/accounts/%s/d1/database/%s/query" % (acct, dbid), token, {"sql": stmt})
         if not r.get("success"):
             sys.exit("schema failed: %s" % r.get("errors"))
+    for name in sorted(os.listdir(HERE)):
+        if name.startswith("migrations_") and name.endswith(".sql"):
+            for stmt in [x.strip() for x in re.sub(r"--[^\n]*", "", open(os.path.join(HERE, name)).read()).split(";") if x.strip()]:
+                r = call("POST", "/accounts/%s/d1/database/%s/query" % (acct, dbid), token, {"sql": stmt})
+                if not r.get("success") and "duplicate column" not in json.dumps(r.get("errors")):
+                    sys.exit("migration failed: %s" % r.get("errors"))
+            print("migration applied:", name)
     print("D1 schema ok")
 
     kvs = call("GET", "/accounts/%s/storage/kv/namespaces?per_page=100" % acct, token)["result"]

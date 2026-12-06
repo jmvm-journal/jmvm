@@ -1,0 +1,35 @@
+# Every hour: turn accepted submissions into article pages, commit them, mark them published, redeploy the site.
+name: publish
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish accepted submissions
+        id: pub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          python3 tools/run_publish_queue.py
+      - name: Redeploy site
+        if: steps.pub.outputs.published == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo ${{ github.repository }}

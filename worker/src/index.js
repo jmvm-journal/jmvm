@@ -2,7 +2,7 @@
 // Bindings: DB (D1), FILES (KV), secrets ADMIN_KEY and QUEUE_SECRET, var SITE_ORIGIN.
 import { ADMIN_HTML } from "./admin.js";
 
-const STATUSES = ["submitted", "desk_review", "under_review", "revision_requested", "accepted", "rejected", "withdrawn"];
+const STATUSES = ["submitted", "desk_review", "under_review", "revision_requested", "accepted", "published", "rejected", "withdrawn"];
 const MAX_PDF = 20 * 1024 * 1024;
 const GITHUB_REPO = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?(\.git)?\/?$/;
 const SHA = /^[0-9a-f]{40}$/;
@@ -21,6 +21,9 @@ export default {
       if (p === "/api/status" && req.method === "GET") return cors(env, await status(url, env));
       if (p === "/api/queue" && req.method === "GET") return runnerGuard(req, env, () => queue(env));
       if (p === "/api/result" && req.method === "POST") return runnerGuard(req, env, () => result(req, env));
+      if (p === "/api/publish-queue" && req.method === "GET") return runnerGuard(req, env, () => publishQueue(env));
+      if (p === "/api/runner/paper" && req.method === "GET") return runnerGuard(req, env, () => runnerPaper(url, env));
+      if (p === "/api/published" && req.method === "POST") return runnerGuard(req, env, () => published(req, env));
       if (p.startsWith("/api/admin/")) return guard(req, env.ADMIN_KEY, () => admin(req, url, env));
       return json({ error: "not found" }, 404);
     } catch (e) {
@@ -202,7 +205,7 @@ async function status(url, env) {
     try { const r = JSON.parse(row.verify_record); checks = Object.fromEntries(Object.entries(r.checks || {}).map(([k, v]) => [k, !!v.pass])); } catch {}
   }
   return json({ id: row.id, title: row.title, status: row.status, level: row.level, created_at: row.created_at,
-    updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checks, verify_run_url: row.verify_run_url,
+    updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checks, verify_run_url: row.verify_run_url, article_url: row.article_url || null,
     events: ev.results });
 }
 
@@ -252,6 +255,29 @@ async function result(req, env) {
   await env.DB.prepare("UPDATE submissions SET verify_status = ?, verify_record = ?, verify_run_url = ?, verify_updated_at = ?, updated_at = ? WHERE id = ?")
     .bind(pass ? "passed" : "failed", JSON.stringify(b.record || {}).slice(0, 900000), String(b.run_url || "").slice(0, 300), now(), now(), b.id).run();
   await log(env, b.id, "system", pass ? "verification passed" : "verification failed");
+  return json({ ok: true });
+}
+
+// ---------- publishing (GitHub Actions) ----------
+async function publishQueue(env) {
+  const rows = (await env.DB.prepare(`SELECT id, article_type, title, abstract, authors_json, msc, level, proof_assistant, repo_url,
+    commit_sha, correspondence, problem_source, ai_use, registry_id, verify_record, created_at FROM submissions
+    WHERE status = 'accepted' AND (published_at IS NULL OR published_at = '') ORDER BY created_at LIMIT 2`).all()).results;
+  return json({ items: rows });
+}
+async function runnerPaper(url, env) {
+  const id = url.searchParams.get("id") || "";
+  const v = await env.FILES.get("paper/" + id, { type: "arrayBuffer" });
+  if (!v) return json({ error: "not found" }, 404);
+  return new Response(v, { headers: { "content-type": "application/pdf" } });
+}
+async function published(req, env) {
+  const b = await req.json();
+  const row = await env.DB.prepare("SELECT id FROM submissions WHERE id = ? AND status = 'accepted'").bind(b.id || "").first();
+  if (!row) return json({ error: "not an accepted submission" }, 404);
+  await env.DB.prepare("UPDATE submissions SET status = 'published', published_at = ?, article_url = ?, updated_at = ? WHERE id = ?")
+    .bind(now(), String(b.url || "").slice(0, 300), now(), b.id).run();
+  await log(env, b.id, "system", "published", String(b.url || ""));
   return json({ ok: true });
 }
 

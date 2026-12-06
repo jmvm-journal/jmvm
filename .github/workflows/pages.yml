@@ -23,7 +23,7 @@ jobs:
       - name: Build site
         run: |
           python3 tools/build_site.py
-          cp -r static/assets site/
+          cp -r static/. site/
           echo "jmvm.informaze.org" > site/CNAME
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@v3

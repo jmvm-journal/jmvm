@@ -43,9 +43,23 @@ FONTS = (
 )
 
 
+def articles_list(pre):
+    path = os.path.join(CONTENT, "articles", "articles.json")
+    items = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+    out = []
+    for m in items:
+        out.append('<div class="item"><div><h2><a href="%s%s">%s</a></h2><p class="meta">%s · %s · %s</p></div>'
+                   '<div><span class="seal">Level %s</span></div></div>' % (
+                       pre, esc(m["path"]), esc(m["title"]), esc(m["number"]), esc(", ".join(m["authors"])),
+                       esc(m["published"]), esc(m.get("level") or "")))
+    return "".join(out)
+
+
 def page(rel_out, header, body):
     depth = rel_out.count("/")
     pre = "../" * depth
+    if "<!--ARTICLES-->" in body:
+        body = body.replace("<!--ARTICLES-->", articles_list(pre))
     navhtml = "".join(
         '<a href="%s%s"%s>%s</a>' % (pre, href, ' aria-current="page"' if header.get("nav") == key else "", label)
         for key, href, label in NAV

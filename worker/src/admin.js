@@ -49,7 +49,7 @@ pre{white-space:pre-wrap;background:var(--plane);padding:10px;max-height:300px;o
 {
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STAT = ["submitted","desk_review","under_review","revision_requested","accepted","rejected","withdrawn"];
+const STAT = ["submitted","desk_review","under_review","revision_requested","accepted","published","rejected","withdrawn"];
 let key = "";
 try { key = sessionStorage.getItem("jmvm_key") || ""; } catch (e) {}
 let tab = "sub", selected = null;
@@ -108,7 +108,7 @@ async function showSub(id) {
     "<div class='row2'><label>Status <select id='st'>" + STAT.map((x) => "<option" + (x === s.status ? " selected" : "") + ">" + x + "</option>").join("") + "</select></label>" +
     "<button class='btn solid' id='save'>Save</button><a class='btn' style='display:inline-flex;align-items:center;text-decoration:none' href='#' id='pdf'>Open paper (PDF)</a>" +
     (s.repo_url ? "<button class='btn' id='rq'>Re-run verification</button>" : "") + "<span id='msg' class='mute'></span></div>" +
-    "<h3>Verification " + vtag(s.verify_status) + "</h3>" + (checks ? "<ul>" + checks + "</ul>" : "") + flags +
+    (s.status === "accepted" ? "<p class='mute'>Accepted: the article page is generated and published automatically within an hour.</p>" : "") + (s.article_url ? "<p>Published: <a href='" + esc(s.article_url) + "'>" + esc(s.article_url) + "</a></p>" : "") + "<h3>Verification " + vtag(s.verify_status) + "</h3>" + (checks ? "<ul>" + checks + "</ul>" : "") + flags +
     (s.verify_run_url ? "<p><a href='" + esc(s.verify_run_url) + "' rel='noopener'>GitHub Actions run</a></p>" : "") +
     "<dl class='kv'><dt>Type</dt><dd>" + esc(s.article_type) + "</dd><dt>Level claimed</dt><dd>" + esc(s.level) + "</dd><dt>Corresponding</dt><dd>" + esc(s.corresponding_email) + "</dd><dt>MSC</dt><dd>" + esc(s.msc) + "</dd>" +
     "<dt>Repository</dt><dd>" + (s.repo_url ? "<a href='" + esc(s.repo_url) + "/tree/" + esc(s.commit_sha) + "' rel='noopener'>" + esc(s.repo_url) + "</a> @ <code>" + esc((s.commit_sha || "").slice(0, 12)) + "</code>" : "none") + "</dd>" +

@@ -5,3 +5,4 @@ out/
 .dev.vars
 .wrangler/
 node_modules/
+pub/

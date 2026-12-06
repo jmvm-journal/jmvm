@@ -11,7 +11,7 @@ const box = document.getElementById("box");
 const q = new URLSearchParams(location.search);
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const label = { submitted: "Received", desk_review: "With the editor", under_review: "Under review", revision_requested: "Revision requested",
-  accepted: "Accepted", rejected: "Declined", withdrawn: "Withdrawn" };
+  accepted: "Accepted, being prepared for publication", published: "Published", rejected: "Declined", withdrawn: "Withdrawn" };
 const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Failed" };
 const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
   axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
@@ -25,7 +25,7 @@ async function load() {
       "<li><span class='dot " + (v ? "y" : "n") + "'>" + (v ? "✓" : "✕") + "</span>" + esc(names[k] || k) + "</li>").join("") + "</ul>" : "";
     box.innerHTML = "<p class='meta' style='margin:0'><code>" + esc(d.id) + "</code> · level " + esc(d.level) + "</p><h2 style='margin:.3em 0 .6em'>" + esc(d.title) + "</h2>" +
       "<dl class='kv'><dt>Status</dt><dd><strong>" + esc(label[d.status] || d.status) + "</strong></dd><dt>Verification</dt><dd>" + esc(vlabel[d.verify_status] || d.verify_status) +
-      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd><dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" +
+      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd>" + (d.article_url ? "<dt>Article</dt><dd><a href='" + esc(d.article_url) + "'>" + esc(d.article_url) + "</a></dd>" : "") + "<dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" +
       checks + "<h3>History</h3><ul class='tl'>" + d.events.map((e) => "<li><time>" + esc(e.at.slice(0, 16).replace("T", " ")) + "</time>" + esc(e.kind) + "</li>").join("") + "</ul>";
     if (d.verify_status === "queued" || d.verify_status === "running") setTimeout(load, 60000);
   } catch (e) {

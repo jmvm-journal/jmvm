@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS submissions (
   verify_record TEXT,                 -- JSON verification record
   verify_run_url TEXT,
   verify_updated_at TEXT,
-  editor_notes TEXT DEFAULT ''
+  editor_notes TEXT DEFAULT '',
+  published_at TEXT,
+  article_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (
