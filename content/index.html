@@ -1,0 +1,86 @@
+<!--{"title": "Journal of Machine-Verified Mathematics", "nav": "home", "desc": "A peer-reviewed, diamond open access journal for new mathematical results whose proofs are checked by machine. Each article pairs a readable paper with a browsable, archived formal proof in Lean or another proof assistant.", "head": "<style>.hero h1{max-width:18ch}.hero .lede{margin:18px 0 0}.pic{margin-top:clamp(24px,3vw,40px);border:2px solid var(--rule);background:var(--plane2)}.pic svg{display:block;width:100%;height:auto}.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));border:2px solid var(--rule);border-top:0}.caps div{padding:14px 16px;border-top:1px solid var(--hair)}.caps div+div{border-left:1px solid var(--hair)}@media(max-width:700px){.caps div+div{border-left:0}}.caps b{display:block;font-size:15px}.caps span{font-size:14.5px;color:var(--mute)}.route{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0;counter-reset:st;margin-top:22px}.route li{list-style:none;padding:18px 20px 22px 0;border-top:4px solid var(--ink);position:relative;max-width:none}.route li::before{counter-increment:st;content:counter(st);position:absolute;top:-17px;left:0;width:30px;height:30px;background:var(--bg);border:3px solid var(--ink);border-radius:50%;text-align:center;line-height:24px;font-weight:700;font-size:14px}.route li.y::before{background:var(--seal);color:#111;border-color:#111}.route h3{margin:14px 0 6px}.route p{margin:0;font-size:15px;color:var(--mute)}.card{border:2px solid var(--rule);padding:22px;display:grid;gap:10px}.card h3{margin:0;font-size:22px}.tag{font-size:13.5px;font-weight:600;border:1.5px solid var(--ink);padding:2px 8px;justify-self:start}</style>"}-->
+<section class="band hero"><div class="wrap">
+<h1>Journal of Machine-Verified Mathematics</h1>
+<p class="lede">New mathematical results, discovered by people, by AI or by both, published with proofs that a machine has checked. Every article pairs a paper written for mathematicians with a formal proof you can read, run and cite.</p>
+<div class="row" style="margin-top:22px"><a class="btn solid" href="{pre}articles/erdos-424/index.html">See a demonstration article</a><a class="btn" href="{pre}authors.html">How to submit</a></div>
+
+<div class="pic" aria-hidden="true">
+<svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid meet">
+<defs>
+<pattern id="txt" width="320" height="22" patternUnits="userSpaceOnUse"><rect x="0" y="8" width="300" height="6" fill="currentColor" opacity=".18"/></pattern>
+<pattern id="cd" width="360" height="24" patternUnits="userSpaceOnUse"><rect x="0" y="9" width="70" height="6" fill="#7a7a74" opacity=".55"/><rect x="82" y="9" width="150" height="6" fill="#7a7a74" opacity=".3"/></pattern>
+</defs>
+<g style="color:var(--ink)">
+<rect x="70" y="40" width="420" height="320" fill="#ffffff" stroke="#111" stroke-width="2"/>
+<rect x="98" y="66" width="230" height="12" fill="#111"/>
+<rect x="98" y="88" width="150" height="7" fill="#111" opacity=".35"/>
+<rect x="98" y="118" width="364" height="66" fill="url(#txt)" style="color:#111"/>
+<rect x="88" y="196" width="384" height="44" fill="#ffe600" stroke="#111" stroke-width="1.5"/>
+<rect x="100" y="206" width="72" height="9" fill="#111"/>
+<rect x="182" y="206" width="250" height="8" fill="#111" opacity=".55"/>
+<rect x="100" y="222" width="300" height="8" fill="#111" opacity=".55"/>
+<rect x="98" y="256" width="364" height="88" fill="url(#txt)" style="color:#111"/>
+</g>
+<rect x="710" y="40" width="420" height="320" fill="#141413" stroke="#111" stroke-width="2"/>
+<rect x="710" y="40" width="420" height="30" fill="#2b2b29"/>
+<circle cx="730" cy="55" r="5" fill="#5b5b57"/><circle cx="748" cy="55" r="5" fill="#5b5b57"/>
+<rect x="736" y="92" width="370" height="72" fill="url(#cd)"/>
+<rect x="726" y="176" width="388" height="64" fill="none" stroke="#ffe600" stroke-width="2"/>
+<rect x="740" y="190" width="64" height="8" fill="#ffe600"/>
+<rect x="814" y="190" width="220" height="8" fill="#ecebe6" opacity=".75"/>
+<rect x="760" y="210" width="300" height="8" fill="#ecebe6" opacity=".55"/>
+<rect x="736" y="256" width="370" height="96" fill="url(#cd)"/>
+<path d="M472 218 C520 218 530 208 560 208 M640 208 L726 208" fill="none" stroke="#111" stroke-width="3" style="stroke:var(--ink)"/>
+<g transform="translate(600 208)">
+<circle r="64" fill="#ffe600" stroke="#111" stroke-width="3"/>
+<circle r="52" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="3 5"/>
+<path d="M-24 2 L-7 19 L26 -16" fill="none" stroke="#111" stroke-width="8" stroke-linecap="square"/>
+</g>
+</svg>
+</div>
+<div class="caps">
+<div><b>The paper</b><span>States the problem, its history and the result, with a proof written for mathematicians.</span></div>
+<div><b>The seal</b><span>The formal statement is checked against the paper, and the proof is checked by the proof assistant's kernel at a pinned version.</span></div>
+<div><b>The formal proof</b><span>Browsable on the article page, archived with its own DOI, and rebuildable by anyone.</span></div>
+</div>
+</div></section>
+
+<section class="band plane"><div class="wrap">
+<h2 style="margin-top:0">How a result is published</h2>
+<p>Correctness is checked by the machine. Referees spend their time on the question only people can answer: is this result worth publishing?</p>
+<ol class="route" style="padding:0">
+<li><h3>Submit</h3><p>Upload the paper and give a repository link and commit, or a zip file. Map each theorem in the paper to its formal name, and declare how AI was used.</p></li>
+<li class="y"><h3>Machine check</h3><p>The proof is built in a clean sandbox at the pinned toolchain. No <code>sorry</code>, only standard axioms. Heavy computation is flagged for the referee.</p></li>
+<li><h3>Human review</h3><p>An editor checks that the formal statement says what the paper says. Referees judge novelty, significance and exposition.</p></li>
+<li><h3>Publish and archive</h3><p>The article gets a DOI, the verified commit is archived with its own DOI, and the verification record is published beside the paper.</p></li>
+</ol>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div>
+<h2 style="margin-top:0">Three verification levels</h2>
+<p>Every article is labelled with the strongest check it passed. New tools can join a level without changing what the label means.</p>
+<p><a href="{pre}about.html#levels">Read the full definitions</a></p>
+</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Level</th><th>What is checked</th><th>Typical tools</th></tr></thead>
+<tbody>
+<tr><td data-l="Level"><span class="lvl a">A</span>Fully formal</td><td data-l="Checked">Every step of the proof by a proof-assistant kernel</td><td data-l="Tools">Lean, Isabelle, Rocq</td></tr>
+<tr><td data-l="Level"><span class="lvl">B</span>Certified computation</td><td data-l="Checked">Key computations by independently checkable certificates</td><td data-l="Tools">SAT proof certificates, interval arithmetic</td></tr>
+<tr><td data-l="Level"><span class="lvl">C</span>Human-verified</td><td data-l="Checked">The argument by referees in the usual way, with AI use disclosed</td><td data-l="Tools">Traditional review</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band plane"><div class="wrap grid2">
+<div class="card">
+<span class="tag">Demonstration</span>
+<h3><a href="{pre}articles/erdos-424/index.html">Hofstadter's set (Erdős problem 424) has natural density 2/3</a></h3>
+<p class="meta" style="margin:0">An AI-assisted Lean project maintained by Dominik Opwis, reused under its Apache-2.0 licence to illustrate the format. Not reviewed or published by this journal.</p>
+<div class="row"><span class="seal"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg>Level A · Lean 4.35.0</span></div>
+</div>
+<div>
+<h2 style="margin-top:0">Why a journal</h2>
+<p>Registries such as Palomar already record that a formal proof checks. They do not judge whether a result is new, important or well explained, and a registry entry is not a publication. This journal adds that human layer and gives authors a citable, indexed article.</p>
+<p><a href="{pre}about.html">Aims and scope</a></p>
+</div>
+</div></section>

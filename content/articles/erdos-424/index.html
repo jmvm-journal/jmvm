@@ -1,0 +1,95 @@
+<!--{"title": "Hofstadter's set (Erdős problem 424) has natural density 2/3", "nav": "articles", "noindex": true, "desc": "Demonstration of the JMVM article format: a Lean 4 proof that Hofstadter's set (Erdős problem 424) has natural density 2/3, with verification record and browsable formal proof.", "notice": "<strong>Demonstration.</strong> This page shows the format of a journal article using an openly licensed project. It has not been refereed, accepted or published by this journal, and its maintainer has not been asked to take part.", "head": "<style>.art{display:grid;grid-template-columns:minmax(0,1fr);gap:36px}@media(min-width:980px){.art{grid-template-columns:minmax(0,1fr) 300px}}.side{border-top:2px solid var(--rule);padding-top:14px;font-size:14.5px}@media(min-width:980px){.side{position:sticky;top:20px;align-self:start}}.side h2{font-size:15px;margin:18px 0 6px;border:0;padding:0}.side .kv{font-size:14px}.thm{border:2px solid var(--rule);padding:18px 20px;margin:18px 0}.thm b{display:block;margin-bottom:6px}.check{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:start;margin:14px 0}.ok{display:inline-flex;width:26px;height:26px;align-items:center;justify-content:center;background:var(--seal);border:1.5px solid #111;flex:none}.ok svg{width:14px;height:14px}.check p{margin:0}.check small{color:var(--mute);display:block}.steps li{margin:.4em 0}</style>"}-->
+<section class="band"><div class="wrap art">
+<article class="prose" style="max-width:none">
+<p class="meta">Demonstration article · Number theory · Verification level A</p>
+<h1>Hofstadter's set (Erdős problem 424) has natural density 2/3</h1>
+<p style="margin:14px 0 4px;font-size:18px">Dominik Opwis</p>
+<p class="meta" style="margin:0">Maintainer of the formal project. The argument and the Lean proof were produced by AI agents under his direction; see the AI-use statement below.</p>
+<div class="row" style="margin-top:18px">
+<span class="seal"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg>Kernel-checked · Lean 4.35.0</span>
+<a class="btn" href="code/index.html">Browse the formal proof</a>
+<a class="btn" href="https://github.com/Dominik-O22/erdos424-density/blob/880d923260c4553da6747f3893b42eddc36323b5/paper/short-proof.pdf">Paper (PDF, 28 pages)</a>
+</div>
+
+<h2>Abstract</h2>
+<p>Let A be the smallest set of natural numbers that contains 2 and 3 and contains ab − 1 for all distinct a, b in A (Erdős problem 424, attributed to Hofstadter; OEIS A005244). Korsky (2026) proved that A has positive lower density. This work proves that A has a natural density and that the density equals 2/3: the proportion of elements of A below n tends to 2/3. Since no element of A is congruent to 1 modulo 3, almost every natural number that is not congruent to 1 modulo 3 belongs to A.</p>
+
+<h2>Main result</h2>
+<div class="thm">
+<b>Theorem 1.</b>
+Let A ⊆ ℕ be the smallest set with 2, 3 ∈ A and ab − 1 ∈ A whenever a, b ∈ A and a ≠ b. Then |A ∩ [0, n)| / n → 2/3 as n → ∞.
+</div>
+<p>The formal statement, as the editor compares it with the paper (file <a href="code/Challenge.html">Challenge.lean</a>, comments removed):</p>
+<pre><code>inductive Generated : ℕ → Prop
+  | two : Generated 2
+  | three : Generated 3
+  | step {a b : ℕ} : Generated a → Generated b → a ≠ b → Generated (a * b - 1)
+
+theorem density_eq_two_thirds :
+    Filter.Tendsto (fun n : ℕ => (Set.ncard {m : ℕ | m &lt; n ∧ Generated m} : ℝ) / n)
+      Filter.atTop (nhds (2 / 3))</code></pre>
+<p>Correspondence: Theorem 1 → <a href="code/Solution.html#d-Hofstadter.density_eq_two_thirds"><code>Hofstadter.density_eq_two_thirds</code></a>. Natural numbers start at 0 in Lean; members of A are at least 2, so <code>a * b - 1</code> is ordinary subtraction.</p>
+
+<h2>Problem history</h2>
+<ul>
+<li>Posed by Erdős, who attributed it to Hofstadter, in <em>Problems and results on combinatorial number theory, III</em>, Lecture Notes in Mathematics 626 (1977), 43–72.</li>
+<li>Listed as <a href="https://www.erdosproblems.com/424">Erdős problem 424</a> and as Problem 63 in Ben Green's list of 100 open problems; the set is OEIS <a href="https://oeis.org/A005244">A005244</a>.</li>
+<li>Upper bound 2/3: no element is 1 modulo 3 (Steinerberger, recorded on the Erdős problems page).</li>
+<li>Positive lower density: Korsky, <a href="https://arxiv.org/abs/2608.07910">arXiv:2608.07910</a> (2026). The present proof reuses his interval-coding idea; the project records that Korsky confirmed the credit by email.</li>
+</ul>
+
+<h2>Outline of the proof</h2>
+<p>Call n <em>missing</em> if n is not 1 modulo 3 and n ∉ A. The proof shows that the missing numbers have density zero.</p>
+<ol class="steps">
+<li>An interval coding of compositions of the maps x ↦ ax − 1 gives a positive proportion of affine maps of one slope that preserve A.</li>
+<li>An additive large sieve shows that A contains a positive proportion of the integers without small prime factors, at every scale.</li>
+<li>Since s, y ∈ A implies sy − 1 ∈ A, a variance argument shows that "n − 1 is missing" agrees with "n/s is missing" for almost all n and s.</li>
+<li>Using 2, 3, 9 ∈ A, being missing is almost invariant under n ↦ n + 1 and n ↦ sn, hence locally constant on intervals of any power-of-log length.</li>
+<li>Dirichlet polynomials and a packing argument make it constant on long multiplicative ranges; positive density of A forces the constant to be "not missing".</li>
+<li>A final variance argument passes to natural density.</li>
+</ol>
+
+<h2 id="verification">Verification record</h2>
+<p class="meta">Produced by the journal's verification runner on the pinned commit. Re-run it with <code>pipeline/verify.py</code>.</p>
+<div class="check"><span class="ok"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg></span><p><b>Builds at pinned versions</b><small>Lean 4.35.0, Mathlib v4.35.0 (commit 56a0058), 133 Lean files, 26,343 lines</small></p></div>
+<div class="check"><span class="ok"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg></span><p><b>No sorry outside the statement file</b><small>The only <code>sorry</code> is the placeholder in Challenge.lean</small></p></div>
+<div class="check"><span class="ok"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg></span><p><b>No new axioms or trusted code</b><small>No <code>axiom</code>, <code>admit</code>, <code>implemented_by</code> or <code>extern</code>; no <code>native_decide</code></small></p></div>
+<div class="check"><span class="ok"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg></span><p><b>Standard axioms only</b><small><code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code></small></p></div>
+<div class="check"><span class="ok"><svg viewBox="0 0 16 16"><path d="M2 8l4 4 8-8" fill="none" stroke="#111" stroke-width="2.4"/></svg></span><p><b>Theorem proved is the theorem stated</b><small>The main theorem and the definition <code>Generated</code> elaborate identically in Challenge.lean and Solution.lean</small></p></div>
+<p><b>Note for referees.</b> Five steps use <code>decide +kernel</code>, a finite computation checked by the kernel itself (Input/Cert.lean and RoughElements/L8.lean). These are fully verified; they are listed because the referee may want to know which parts of the proof are computation.</p>
+
+<h2 id="ai">AI-use statement</h2>
+<p>As declared in the project's metadata: AI agents (Claude models, run in Claude Code) found the argument, wrote and refereed a proof outline, stated all lemmas in Lean and proved them, and wrote the paper. The maintainer chose the problem, directed the work, set the order of models and the checks, and is responsible for the submission. The project states that no human mathematician has reviewed the argument or the Lean code, and that the search for earlier proofs used keyword searches and was not exhaustive.</p>
+<p>In a real submission this statement would go to the referees, who would be asked in particular to confirm novelty and to read the paper's argument for exposition.</p>
+
+<h2>Archive and citation</h2>
+<p>In a published article this section gives the article DOI, the DOI of the archived formal project, and a suggested citation. For this demonstration, cite the original project:</p>
+<pre><code>D. Opwis, Hofstadter's set (Erdős problem 424) has natural density 2/3,
+Lean 4 project, commit 880d923, https://github.com/Dominik-O22/erdos424-density (2026).
+Palomar registry entry PALOMAR-2026-12-05-000051.</code></pre>
+<p class="meta">The project is distributed under the Apache License 2.0. The abstract and statement above are taken from it; the problem history and outline are summarised from its README and metadata.</p>
+</article>
+
+<aside class="side" aria-label="Article information">
+<h2>Article</h2>
+<dl class="kv">
+<dt>Status</dt><dd>Demonstration, not published</dd>
+<dt>Level</dt><dd>A, fully formal</dd>
+<dt>MSC 2020</dt><dd>11B05, 11B83, 11N36</dd>
+<dt>arXiv</dt><dd>math.NT</dd>
+<dt>Licence</dt><dd>Apache-2.0 (project)</dd>
+</dl>
+<h2>Formal project</h2>
+<dl class="kv">
+<dt>System</dt><dd>Lean 4.35.0</dd>
+<dt>Library</dt><dd>Mathlib v4.35.0</dd>
+<dt>Commit</dt><dd><a href="https://github.com/Dominik-O22/erdos424-density/tree/880d923260c4553da6747f3893b42eddc36323b5"><code>880d923</code></a></dd>
+<dt>Tree hash</dt><dd><code>a3404803…a318</code></dd>
+<dt>Statement hash</dt><dd><code>41271ee2…5105</code></dd>
+<dt>Size</dt><dd>133 files, 26,343 lines</dd>
+<dt>Registry</dt><dd><a href="https://palomar-registry.org/entry?id=PALOMAR-2026-12-05-000051&amp;version=1">Palomar</a></dd>
+</dl>
+<h2>On this page</h2>
+<p style="margin:0"><a href="#verification">Verification record</a><br><a href="#ai">AI-use statement</a><br><a href="code/index.html">Formal proof, all files</a></p>
+</aside>
+</div></section>

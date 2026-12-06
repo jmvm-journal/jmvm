@@ -1,0 +1,81 @@
+<!--{"title": "For authors", "nav": "authors", "desc": "How to prepare and submit a paper with a machine-checked proof to the Journal of Machine-Verified Mathematics: what to include, the automatic checks, review, and archiving."}-->
+<section class="band"><div class="wrap doc">
+<nav class="toc" aria-label="On this page">
+<a href="#prepare">What to prepare</a>
+<a href="#formal">The formal project</a>
+<a href="#submit">The submission form</a>
+<a href="#checks">Automatic checks</a>
+<a href="#review">Review and revision</a>
+<a href="#accept">After acceptance</a>
+<a href="#faq">Questions</a>
+</nav>
+<div class="prose">
+<h1>For authors</h1>
+<p class="lede">You send a paper and a formal proof. The machine checks the proof; people judge the mathematics. There are no fees.</p>
+<p class="meta">The journal is in preparation and is not yet accepting submissions. This guide describes the process that will apply.</p>
+
+<h2 id="prepare">What to prepare</h2>
+<ol>
+<li><strong>The paper</strong>, in LaTeX, any reasonable class. It should state the problem and its history, the main result, and a proof or proof outline that a specialist can follow without reading the formal code. Say which parts were found or written with AI help.</li>
+<li><strong>The formal project</strong>, in a public Git repository or as a zip file (see below).</li>
+<li><strong>A correspondence table</strong> listing each numbered result in the paper and the name of the formal theorem that proves it, for example <code>Theorem 1.1 → Hofstadter.density_eq_two_thirds</code>.</li>
+<li><strong>An AI-use statement</strong> (see <a href="{pre}policies.html#ai">AI-use policy</a>).</li>
+</ol>
+
+<h2 id="formal">The formal project</h2>
+<ul>
+<li>Pin every version: for Lean, a <code>lean-toolchain</code> file and a <code>lake-manifest.json</code> that fixes the revision of Mathlib and every other dependency.</li>
+<li>Put the main statement in a short file of its own (for example <code>Challenge.lean</code>), with the definitions it needs and the proof replaced by <code>sorry</code>. This is the file the editor compares with the paper, so keep it readable and commented.</li>
+<li>Put the proof in another file (for example <code>Solution.lean</code>) that restates the same theorem and proves it, importing the rest of the project.</li>
+<li>No <code>sorry</code>, <code>admit</code> or new <code>axiom</code> anywhere except the statement file. Only the standard axioms (<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>) may appear in the main theorem.</li>
+<li>Avoid <code>native_decide</code> and similar tactics that trust compiled code. If you must use them, say so: the article will record it.</li>
+<li>Use an open source licence (Apache-2.0, MIT or similar).</li>
+<li>A project already registered with <a href="https://palomar-registry.org/">Palomar</a> is in the right shape. Give its registry ID in the form.</li>
+</ul>
+
+<h2 id="submit">The submission form</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Field</th><th>What to give</th></tr></thead>
+<tbody>
+<tr><td data-l="Field">Paper</td><td data-l="Give">PDF and LaTeX source</td></tr>
+<tr><td data-l="Field">Formal project</td><td data-l="Give">Repository URL and full commit hash, or a zip file</td></tr>
+<tr><td data-l="Field">Proof assistant</td><td data-l="Give">Name and version (read from the project where possible)</td></tr>
+<tr><td data-l="Field">Correspondence table</td><td data-l="Give">Paper result → formal theorem name</td></tr>
+<tr><td data-l="Field">Problem source</td><td data-l="Give">Who posed the problem, where, and links (paper, problem list, database entry)</td></tr>
+<tr><td data-l="Field">AI use</td><td data-l="Give">Models used, their role, and what the human authors did</td></tr>
+<tr><td data-l="Field">Prior work search</td><td data-l="Give">How you looked for earlier proofs, and what you found</td></tr>
+<tr><td data-l="Field">Registry ID</td><td data-l="Give">Optional, for example a Palomar entry</td></tr>
+</tbody></table></div>
+
+<h2 id="checks">Automatic checks</h2>
+<p>Within minutes of submission, the formal project is built in a clean sandbox:</p>
+<ul>
+<li>the project builds at its pinned versions;</li>
+<li>no <code>sorry</code> or new axioms outside the statement file; the axioms of each listed theorem are printed and compared with the allowed set;</li>
+<li>the statement file is compared with the proof file, so that the theorem proved is exactly the theorem stated;</li>
+<li>use of <code>native_decide</code> and very long computations is recorded;</li>
+<li>the paper is checked for text overlap with published work and preprints.</li>
+</ul>
+<p>If a check fails, the submission returns to you with the log, before any person spends time on it.</p>
+
+<h2 id="review">Review and revision</h2>
+<p>An editor first checks that the formal statement says what the paper claims, and that the result is in scope. The paper then goes to one or two referees in its area, who judge novelty, significance and exposition (see <a href="{pre}about.html#review">what referees judge</a>). A formalization expert is added when the formal work is itself unusual. Referees are not asked to check the proof line by line. Target time to first decision: four weeks.</p>
+<p>To revise, push a new commit and give its hash. The automatic checks run again.</p>
+
+<h2 id="accept">After acceptance</h2>
+<ul>
+<li>The accepted commit is copied to the journal's own archive repository, so later changes to yours do not affect the article.</li>
+<li>The formal project is deposited in Zenodo and receives its own DOI; Software Heritage is asked to archive it.</li>
+<li>The article receives a DOI. Its page shows the paper, the verification record and the browsable formal proof, with each theorem in the paper linked to its formal statement.</li>
+<li>The article is sent to zbMATH Open and Mathematical Reviews.</li>
+</ul>
+
+<h2 id="faq">Questions</h2>
+<h3>Can I submit a result that AI found?</h3>
+<p>Yes, if you have read and understood it, can explain it in the paper, and take responsibility for it as an author. AI systems cannot be authors.</p>
+<h3>My proof is already on arXiv and in Palomar. Can I still submit?</h3>
+<p>Yes. Preprints and registry entries are not prior publication.</p>
+<h3>Do I need to know Lean well?</h3>
+<p>You need a project that builds and a statement file that a reader can check against your paper. How the proof was written is up to you, as long as you disclose AI use.</p>
+</div>
+</div></section>

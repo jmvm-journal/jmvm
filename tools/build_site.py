@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Assemble the static JMVM site from page fragments.
+
+Each fragment in content/ starts with a JSON header line:
+  <!--{"title": "...", "desc": "...", "nav": "about", "head": "...extra head html..."}-->
+followed by the page body HTML. Output goes to site/ with the shared masthead and footer.
+Relative links are rewritten with a depth prefix so pages work from any folder.
+"""
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONTENT = os.path.join(ROOT, "content")
+SITE = os.path.join(ROOT, "site")
+
+JOURNAL = "Journal of Machine-Verified Mathematics"
+TAGLINE = "Peer-reviewed mathematics with machine-checked proofs, for the age of AI"
+
+NAV = [
+    ("home", "index.html", "Home"),
+    ("articles", "articles/index.html", "Articles"),
+    ("authors", "authors.html", "For authors"),
+    ("policies", "policies.html", "Policies"),
+    ("about", "about.html", "About"),
+]
+
+MARK = (
+    '<svg class="mk" viewBox="0 0 34 34" aria-hidden="true">'
+    '<rect x="1" y="1" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"/>'
+    '<path d="M7 11h13M7 16h9M7 21h11" stroke="currentColor" stroke-width="2"/>'
+    '<circle cx="24.5" cy="22.5" r="6.5" fill="#ffe600" stroke="#111" stroke-width="1.5"/>'
+    '<path d="M21.6 22.6l2 2 3.6-4" fill="none" stroke="#111" stroke-width="1.8"/></svg>'
+)
+
+FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700'
+    '&family=JetBrains+Mono:wght@400;600&display=swap">'
+)
+
+
+def page(rel_out, header, body):
+    depth = rel_out.count("/")
+    pre = "../" * depth
+    navhtml = "".join(
+        '<a href="%s%s"%s>%s</a>' % (pre, href, ' aria-current="page"' if header.get("nav") == key else "", label)
+        for key, href, label in NAV
+    )
+    notice = header.get(
+        "notice",
+        'This journal is in preparation and is not yet accepting submissions. '
+        'Articles marked <strong>Demonstration</strong> show the format only.',
+    )
+    title = header["title"]
+    full_title = title if title == JOURNAL else "%s | %s" % (title, JOURNAL)
+    html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{full_title}</title>
+<meta name="description" content="{desc}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:site_name" content="{journal}">
+{fonts}
+<link rel="stylesheet" href="{pre}assets/site.css">
+{robots}{head}
+</head>
+<body>
+<div class="notice"><div class="wrap">{notice}</div></div>
+<header class="mast band" style="padding-block:0"><div class="wrap">
+<a class="brand" href="{pre}index.html">{mark}<span>{journal}<small>{tagline}</small></span></a>
+<nav class="nav" aria-label="Main">{nav}</nav>
+</div></header>
+<main>
+{body}
+</main>
+<footer class="foot band"><div class="wrap">
+<div><h4>{journal}</h4><p>{tagline}.</p><p>Diamond open access: free to read, free to publish.</p></div>
+<div><h4>Journal</h4><p><a href="{pre}about.html">Aims and scope</a></p><p><a href="{pre}about.html#levels">Verification levels</a></p><p><a href="{pre}about.html#independence">Editorial independence</a></p></div>
+<div><h4>Authors</h4><p><a href="{pre}authors.html">Submission guide</a></p><p><a href="{pre}policies.html#ai">AI-use policy</a></p><p><a href="{pre}policies.html#archiving">Archiving and identifiers</a></p></div>
+<div><h4>Status</h4><p>In preparation. ISSN, publisher and editorial board will be announced before the first article is published.</p></div>
+</div></footer>
+</body>
+</html>
+""".format(
+        full_title=esc(full_title), desc=esc(header.get("desc", TAGLINE)), title=esc(title), journal=JOURNAL,
+        tagline=TAGLINE, fonts=FONTS, pre=pre, head=header.get("head", "").replace("{pre}", pre),
+        notice=notice, mark=MARK, robots='<meta name="robots" content="noindex">\n' if header.get("noindex") else "", nav=navhtml, body=body.replace("{pre}", pre),
+    )
+    out = os.path.join(SITE, rel_out)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html)
+    return out
+
+
+def esc(s):
+    return s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def build_fragment(path):
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.match(r"\s*<!--(\{.*?\})-->\s*", text, re.S)
+    if not m:
+        sys.exit("missing header in %s" % path)
+    header = json.loads(m.group(1))
+    rel = os.path.relpath(path, CONTENT).replace(os.sep, "/")
+    return page(rel, header, text[m.end():])
+
+
+def main():
+    built = []
+    for dirpath, _, files in os.walk(CONTENT):
+        for name in sorted(files):
+            if name.endswith(".html"):
+                built.append(build_fragment(os.path.join(dirpath, name)))
+    for b in sorted(built):
+        print(os.path.relpath(b, SITE))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,59 @@
+<!--{"title": "About the journal", "nav": "about", "desc": "Aims and scope, verification levels and editorial independence of the Journal of Machine-Verified Mathematics, a diamond open access journal for machine-checked mathematical results."}-->
+<section class="band"><div class="wrap doc">
+<nav class="toc" aria-label="On this page">
+<a href="#aims">Aims and scope</a>
+<a href="#levels">Verification levels</a>
+<a href="#review">What referees judge</a>
+<a href="#independence">Editorial independence</a>
+<a href="#open">Open access and costs</a>
+<a href="#status">Current status</a>
+</nav>
+<div class="prose">
+<h1>About the journal</h1>
+<p class="lede">The Journal of Machine-Verified Mathematics publishes new mathematical results whose proofs have been checked by machine, together with a paper that explains them to mathematicians.</p>
+
+<h2 id="aims">Aims and scope</h2>
+<p>Proof assistants and AI systems now produce correct proofs faster than journals can referee them. A proof that a kernel has checked no longer needs a referee to confirm each step, but it still needs someone to decide whether the result is new, whether it matters, and whether the paper explains it. That is the work of this journal.</p>
+<p>We publish:</p>
+<ul>
+<li><strong>Research articles.</strong> New theorems, solutions of open problems (for example from the Erdős problems database, published problem lists and conjectures in the literature), counterexamples, improved bounds and constructions, with a machine-checked proof.</li>
+<li><strong>Short notes.</strong> A single result with a short paper, for example the resolution of one named problem.</li>
+<li><strong>Verification of published results.</strong> A formal proof of a theorem whose published proof was long, disputed or had gaps, when the formalization settles a real question about the literature.</li>
+</ul>
+<p>Any area of mathematics is in scope. Results are welcome whether they were found by people, by AI systems or by both, provided a named human author takes responsibility for the submission.</p>
+<p>Out of scope: formalization of textbook material with no new mathematical content (better suited to the libraries of each proof assistant or to journals of formalization), and AI output that no author has read, understood and taken responsibility for.</p>
+
+<h2 id="levels">Verification levels</h2>
+<p>Each article carries one label, the strongest check it passed. The label describes the article's main result. Supporting lemmas may be cited from the literature if the paper says so.</p>
+<h3><span class="lvl a">A</span>Fully formal</h3>
+<p>The main theorem is stated in a proof assistant and the whole proof is checked by its kernel. The journal records the toolchain version, the library versions, the axioms used and a hash of the checked files. Currently supported: Lean 4. Isabelle and Rocq are planned. Another system can be added when it has a small trusted kernel, a way to pin versions, and a way to list the axioms a theorem depends on.</p>
+<h3><span class="lvl">B</span>Certified computation</h3>
+<p>The proof is written for people, but its computational steps (case checks, exhaustive searches, numerical bounds) come with certificates that an independent checker verifies, for example SAT proof certificates checked by a verified checker, or interval-arithmetic bounds.</p>
+<h3><span class="lvl">C</span>Human-verified</h3>
+<p>The proof is checked by referees in the usual way. AI assistance is disclosed. This level exists so that strong work done with AI tools can be published while formal tools catch up with its area; the journal expects most articles to reach level A or B.</p>
+
+<h2 id="review">What referees judge</h2>
+<p>For level A articles, correctness is settled by the kernel. Referees are asked:</p>
+<ol>
+<li>Is the result new? Has it, or something that implies it, appeared before?</li>
+<li>Does it matter? Who posed the problem, how long has it been open, what does the result change?</li>
+<li>Is the method of interest, or is the proof mainly computation?</li>
+<li>Does the paper explain the result so that a specialist can follow the argument without reading the formal proof?</li>
+<li>Does the formal statement say what the paper says? (The editor checks this first; referees may comment.)</li>
+</ol>
+
+<h2 id="independence">Editorial independence</h2>
+<ul>
+<li>All decisions on submissions are made by the editors, and only on academic grounds. The publisher has no say in any decision on any submission.</li>
+<li>The journal's title, editorial policy and the right to choose a publisher belong to the editorial board. If the board and the publisher part ways, the board may take the journal to another publisher. Articles already published stay openly available under their licences.</li>
+<li>Editors and referees declare conflicts of interest and do not handle submissions where one exists.</li>
+<li>The journal follows the COPE Core Practices, the IMU Best Current Practices for Journals and the AMS Ethical Guidelines.</li>
+</ul>
+
+<h2 id="open">Open access and costs</h2>
+<p>The journal is diamond open access: there is no charge to authors at any stage and no charge to readers. Articles are published under CC BY 4.0; formal proofs keep the licence their authors choose, which must be an open source licence. The journal does not and will not charge article processing fees. Its costs (hosting, verification computing, DOI registration, archiving) are small and are met by the publisher; the sources of funding will be listed on this page.</p>
+
+<h2 id="status">Current status</h2>
+<p>The journal is in preparation. Before the first article is published we will announce the editor-in-chief and editorial board, the publisher, the ISSN, and the archiving arrangements. Until then we do not accept submissions.</p>
+</div>
+</div></section>
