@@ -99,7 +99,7 @@ def page(rel_out, header, body):
 <div><h4>{journal}</h4><p>{tagline}.</p><p>Free to read. Free to publish.</p></div>
 <div><h4>Journal</h4><p><a href="{pre}about.html">Aims and scope</a></p><p><a href="{pre}about.html#levels">Verification levels</a></p><p><a href="{pre}about.html#independence">Editorial independence</a></p></div>
 <div><h4>Authors</h4><p><a href="{pre}authors.html">Submission guide</a></p><p><a href="{pre}policies.html#ai">AI-use policy</a></p><p><a href="{pre}policies.html#archiving">Archiving and identifiers</a></p></div>
-<div><h4>Status</h4><p>In preparation. ISSN, publisher and editorial board will be announced before the first article is published.</p><p><a href="{pre}board.html">Join the editorial board</a></p></div>
+<div><h4>Contact</h4><p><a href="mailto:jmvm@informaze.org">jmvm@informaze.org</a></p><p>Published by Informaze.</p><p><a href="{pre}policies.html#privacy">Privacy</a> &middot; <a href="{pre}board.html">Join the editorial board</a></p></div>
 </div></footer>
 </body>
 </html>
@@ -136,6 +136,21 @@ def main():
         for name in sorted(files):
             if name.endswith(".html"):
                 built.append(build_fragment(os.path.join(dirpath, name)))
+    # robots.txt and sitemap.xml: private pages and noindex pages are left out of the sitemap
+    private = {"status.html", "referee.html"}
+    urls = []
+    for b in sorted(built):
+        rel = os.path.relpath(b, SITE).replace(os.sep, "/")
+        with open(b, encoding="utf-8") as f:
+            if rel in private or 'name="robots" content="noindex"' in f.read():
+                continue
+        urls.append("https://jmvm.informaze.org/" + ("" if rel == "index.html" else rel))
+    with open(os.path.join(SITE, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        f.write("".join("<url><loc>%s</loc></url>\n" % u for u in urls))
+        f.write("</urlset>\n")
+    with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write("User-agent: *\nDisallow: /status.html\nDisallow: /referee.html\nSitemap: https://jmvm.informaze.org/sitemap.xml\n")
     for b in sorted(built):
         print(os.path.relpath(b, SITE))
 

@@ -103,6 +103,7 @@ def main():
     meta += ['<meta name="citation_author" content="%s">' % esc(x["name"]) for x in authors]
     meta += ['<meta name="citation_publication_date" content="%s">' % date,
              '<meta name="citation_journal_title" content="%s">' % JOURNAL,
+             '<meta name="citation_publisher" content="Informaze">',
              '<meta name="citation_id" content="%s">' % number,
              '<meta name="citation_pdf_url" content="%s">' % pdf_url,
              ('<meta name="citation_doi" content="%s">' % esc(a.doi)) if a.doi else "",
