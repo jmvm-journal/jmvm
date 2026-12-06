@@ -1,15 +1,1 @@
-[
- {
-  "number": "JMVM-2026-001",
-  "submission_id": "S-2026-WJFLAU",
-  "slug": "jmvm-2026-001-system-test-hofstadter-s-set-erdos",
-  "path": "articles/jmvm-2026-001-system-test-hofstadter-s-set-erdos/index.html",
-  "title": "SYSTEM TEST: Hofstadter's set (Erdos problem 424) has natural density 2/3",
-  "authors": [
-   "JMVM System Test"
-  ],
-  "level": "A",
-  "msc": "11B05, 11B83",
-  "published": "2026-12-06"
- }
-]
+[]
