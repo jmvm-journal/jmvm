@@ -53,7 +53,7 @@
 </div></section>
 <script>
 {
-const API = "https://jmvm-api.informaze.org";
+const API = location.hostname.endsWith("informaze.org") ? "https://jmvm-api.informaze.org" : "http://localhost:8787";
 const box = document.getElementById("authors");
 let n = 0;
 function addAuthor() {
@@ -97,9 +97,20 @@ form.addEventListener("submit", async (e) => {
     if (!r.ok) { show("bad", "<strong>Not submitted.</strong> " + esc(d.error || "Please try again.")); return; }
     const link = new URL("status.html", location.href);
     link.searchParams.set("id", d.id); link.searchParams.set("token", d.token);
-    show("ok", "<strong>Received.</strong> Your submission ID is <code>" + esc(d.id) + "</code>.<br>Keep this private link to follow your submission; it is shown only once:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
-      (level.value === "A" ? "<br>Verification starts within 15 minutes and usually takes 20 to 40 minutes." : ""));
-    form.querySelectorAll("input,textarea,select,button").forEach((el) => { el.disabled = true; });
+    show("ok", "<strong>Received.</strong> Your submission ID is <code>" + esc(d.id) + "</code>.<br>Keep this private link to follow your submission. It is shown only once, so copy it or save the receipt now:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
+      "<div class=\"btnrow\" style=\"margin-top:12px\"><button type=\"button\" class=\"btn\" id=\"cplink\">Copy link</button><button type=\"button\" class=\"btn\" id=\"receipt\">Save receipt</button></div>" +
+      (level.value === "A" ? "Verification starts within 15 minutes and usually takes 20 to 40 minutes." : ""));
+    const receipt = "Journal of Machine-Verified Mathematics\nSubmission receipt\n\nSubmission ID: " + d.id + "\nTitle: " + document.getElementById("title").value +
+      "\nReceived: " + new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC\n\nPrivate status link (keep it secret):\n" + link.href + "\n";
+    document.getElementById("cplink").addEventListener("click", async (ev) => {
+      try { await navigator.clipboard.writeText(link.href); ev.target.textContent = "Copied"; } catch (err) { ev.target.textContent = "Select the link and copy it"; }
+    });
+    document.getElementById("receipt").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([receipt], { type: "text/plain" }));
+      a.download = "JMVM-" + d.id + "-receipt.txt"; a.click();
+    });
+    form.querySelectorAll("input,textarea,select,#go,#addau,.rm").forEach((el) => { el.disabled = true; });
   } catch (err) {
     show("bad", "<strong>Not submitted.</strong> The submission service could not be reached. Please try again later.");
   } finally {

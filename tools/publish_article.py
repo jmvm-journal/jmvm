@@ -30,7 +30,9 @@ def esc(s):
 
 
 def slugify(title, number):
-    words = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-").split("-")
+    import unicodedata
+    ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    words = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-").split("-")
     return "%s-%s" % (number.lower(), "-".join(words[:6]) or "article")
 
 
@@ -39,6 +41,7 @@ def main():
     ap.add_argument("--submission", required=True)
     ap.add_argument("--pdf", required=True)
     ap.add_argument("--project")
+    ap.add_argument("--source-archive", help="tar.gz of the verified commit, published with the article")
     ap.add_argument("--root", default=".")
     a = ap.parse_args()
     root = os.path.abspath(a.root)
@@ -61,8 +64,11 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     papers = os.path.join(root, "static", "papers")
     os.makedirs(papers, exist_ok=True)
-    shutil.copyfile(a.pdf, os.path.join(papers, slug + ".pdf"))
     pdf_url = "%s/papers/%s.pdf" % (SITE, slug)
+    has_archive = bool(a.source_archive and os.path.exists(a.source_archive))
+    if has_archive:
+        os.makedirs(os.path.join(root, "static", "sources"), exist_ok=True)
+        shutil.copyfile(a.source_archive, os.path.join(root, "static", "sources", slug + ".tar.gz"))
     page_url = "%s/articles/%s/index.html" % (SITE, slug)
 
     has_code = sub.get("level") == "A" and a.project and os.path.isdir(a.project)
@@ -103,13 +109,25 @@ def main():
     corr = "".join("<li><code>%s</code></li>" % esc(l) for l in (sub.get("correspondence") or "").splitlines() if l.strip())
     author_line = "; ".join(esc(x["name"]) + (' <span class="meta">(%s)</span>' % esc(x["affiliation"]) if x.get("affiliation") else "") for x in authors)
     cite = "%s, %s, %s, %s (%d). %s" % (", ".join(x["name"] for x in authors), sub["title"], JOURNAL, number, year, page_url)
+    pdf_out = os.path.join(papers, slug + ".pdf")
+    try:
+        sys.path.insert(0, os.path.join(root, "tools"))
+        from stamp_pdf import stamp
+        stamp(a.pdf, pdf_out, {"number": number, "title": sub["title"], "authors": [x["name"] for x in authors],
+                               "received": (sub.get("created_at") or "")[:10] or "-", "published": today.isoformat(),
+                               "url": page_url, "level": level_txt,
+                               "checks": [(names.get(k, k), bool(v.get("pass"))) for k, v in (rec or {}).get("checks", {}).items()],
+                               "licence": "CC BY-NC-ND 4.0", "citation": cite})
+    except Exception as e:
+        print("warning: PDF stamping failed (%s); publishing the unstamped PDF" % e, file=sys.stderr)
+        shutil.copyfile(a.pdf, pdf_out)
 
     body = """<section class="band"><div class="wrap art">
 <article class="prose" style="max-width:none">
 <p class="meta">{number} · {atype} · Published {pub}</p>
 <h1>{title}</h1>
 <p style="margin:14px 0 4px;font-size:18px">{authors}</p>
-<div class="row" style="margin-top:18px">{seal}{browse}<a class="btn" href="{{pre}}papers/{slug}.pdf">Paper (PDF)</a></div>
+<div class="row" style="margin-top:18px">{seal}{browse}<a class="btn" href="{{pre}}papers/{slug}.pdf">Paper (PDF)</a>{archive}</div>
 <h2>Abstract</h2>
 <p style="white-space:pre-wrap">{abstract}</p>
 {corr}
@@ -131,6 +149,7 @@ def main():
 """.format(number=esc(number), atype=esc({"research": "Research article", "note": "Short note", "verification": "Verification"}.get(sub.get("article_type"), "Article")),
            pub=today.isoformat(), title=esc(sub["title"]), authors=author_line, seal=seal, slug=slug,
            browse='<a class="btn" href="code/index.html">Browse the formal proof</a>' if has_code else "",
+           archive=('<a class="btn" href="{pre}sources/%s.tar.gz">Formal project (archive)</a>' % slug) if has_archive else "",
            abstract=esc(sub["abstract"]),
            corr=("<h2>Formal statements</h2><ul>%s</ul>" % corr) if corr else "",
            problem=("<h2>Problem source</h2><p style=\"white-space:pre-wrap\">%s</p>" % esc(sub["problem_source"])) if sub.get("problem_source") else "",

@@ -30,6 +30,9 @@ button.btn{cursor:pointer;font-weight:600}button.btn.solid{background:var(--ink)
 .row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
 code,pre{font-family:"JetBrains Mono",monospace;font-size:13px}
 pre{white-space:pre-wrap;background:var(--plane);padding:10px;max-height:300px;overflow:auto}
+.mail{border:1.5px solid var(--hair);padding:8px 12px;margin:10px 0}.mail .row2{margin:4px 0;justify-content:space-between}
+details.rv{border-bottom:1px solid var(--hair);padding:8px 0}details summary{cursor:pointer}
+#inv input{flex:1;min-width:160px}
 .err{color:var(--bad)}
 #login{max-width:420px;margin:12vh auto;padding:0 16px}
 .scroll{overflow-x:auto}
@@ -92,6 +95,21 @@ async function renderSubs() {
   if (selected) showSub(selected);
 }
 
+const SITE = location.hostname.endsWith("informaze.org") ? "https://jmvm.informaze.org/" : "http://localhost:8790/";
+const REC = { accept: "Accept", minor: "Minor revision", major: "Major revision", reject: "Reject" };
+function copyBox(title, text) {
+  return "<div class='mail'><div class='row2'><b>" + esc(title) + "</b><button class='btn cp' type='button'>Copy</button></div><pre class='mtext'>" + esc(text) + "</pre></div>";
+}
+function wireCopy(root) {
+  root.querySelectorAll(".mail").forEach((m) => {
+    const b = m.querySelector(".cp");
+    if (b && !b.dataset.w) { b.dataset.w = "1"; b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(m.querySelector(".mtext").textContent); b.textContent = "Copied"; } catch (e) { b.textContent = "Select and copy"; }
+    }); }
+  });
+}
+function firstName(authors) { return authors.length ? authors[0].name : "author"; }
+
 async function showSub(id) {
   selected = id;
   document.querySelectorAll("tr.row").forEach((tr) => tr.classList.toggle("sel", tr.dataset.id === id));
@@ -103,13 +121,35 @@ async function showSub(id) {
   try { rec = s.verify_record ? JSON.parse(s.verify_record) : null; } catch (e) {}
   const checks = rec && rec.checks ? Object.entries(rec.checks).map(([k, v]) => "<li>" + esc(k) + ": " + (v.pass ? "pass" : "<b class='err'>FAIL</b>") + "</li>").join("") : "";
   const flags = rec && rec.flags && rec.flags.length ? "<p>Flags: " + rec.flags.map((f) => esc(f.kind) + " ×" + esc(f.count)).join(", ") + "</p>" : "";
-  $("#detail").innerHTML = "<div class='panel'><p class='mute' style='margin:0'><code>" + esc(s.id) + "</code> · received " + esc(s.created_at) + "</p><h2>" + esc(s.title) + "</h2>" +
+  const ver = s.version || 1;
+  const versions = [1].concat(d.revisions.map((r) => r.version));
+  const subReviews = d.reviews.filter((r) => r.status === "submitted" && r.version === ver);
+  const reviewsHtml = d.reviews.length ? d.reviews.map((r) => "<details class='rv'><summary><b>" + esc(r.referee_name) + "</b> · v" + esc(r.version) + " · " + vtag(r.status) +
+      (r.recommendation ? " · " + esc(REC[r.recommendation] || r.recommendation) : "") + (r.due_date ? " · due " + esc(r.due_date) : "") + "</summary>" +
+      (r.status === "submitted" ? "<dl class='kv'><dt>Novelty</dt><dd>" + esc(r.novelty) + "</dd><dt>Significance</dt><dd>" + esc(r.significance) + "</dd><dt>Exposition</dt><dd>" + esc(r.exposition) +
+        "</dd><dt>Formal statement</dt><dd>" + esc(r.statement_ok) + "</dd><dt>To the author</dt><dd>" + esc(r.comments_author) + "</dd><dt>Confidential</dt><dd>" + esc(r.comments_editor) + "</dd></dl>" : "") +
+      (r.status === "declined" && r.comments_editor ? "<p>" + esc(r.comments_editor) + "</p>" : "") +
+      (r.status === "invited" ? "<button class='btn cancel' data-r='" + esc(r.id) + "' type='button'>Withdraw invitation</button>" : "") + "</details>").join("") : "<p class='mute'>No referees yet.</p>";
+  const letterDefault = "Dear " + firstName(authors) + ",\\n\\nThank you for submitting \\"" + s.title + "\\" (" + s.id + ") to the Journal of Machine-Verified Mathematics.\\n\\n[Decision and reasons]\\n\\n" +
+    (subReviews.length ? subReviews.filter((r) => (r.comments_author || "").trim()).map((r, i) => "Referee " + (i + 1) + ":\\n" + r.comments_author).join("\\n\\n") + "\\n\\n" : "") + "Yours sincerely,\\nThe editors";
+  $("#detail").innerHTML = "<div class='panel'><p class='mute' style='margin:0'><code>" + esc(s.id) + "</code> · version " + ver + " · received " + esc(s.created_at) + "</p><h2>" + esc(s.title) + "</h2>" +
     "<p>" + authors.map((a) => esc(a.name) + (a.affiliation ? " <span class='mute'>(" + esc(a.affiliation) + ")</span>" : "")).join("; ") + "</p>" +
     "<div class='row2'><label>Status <select id='st'>" + STAT.map((x) => "<option" + (x === s.status ? " selected" : "") + ">" + x + "</option>").join("") + "</select></label>" +
-    "<button class='btn solid' id='save'>Save</button><a class='btn' style='display:inline-flex;align-items:center;text-decoration:none' href='#' id='pdf'>Open paper (PDF)</a>" +
-    (s.repo_url ? "<button class='btn' id='rq'>Re-run verification</button>" : "") + "<span id='msg' class='mute'></span></div>" +
-    (s.status === "accepted" ? "<p class='mute'>Accepted: the article page is generated and published automatically within an hour.</p>" : "") + (s.article_url ? "<p>Published: <a href='" + esc(s.article_url) + "'>" + esc(s.article_url) + "</a></p>" : "") + "<h3>Verification " + vtag(s.verify_status) + "</h3>" + (checks ? "<ul>" + checks + "</ul>" : "") + flags +
+    "<button class='btn solid' id='save'>Save status and notes</button><span id='msg' class='mute'></span></div>" +
+    "<div class='row2'>" + versions.map((v) => "<button class='btn pdf' data-v='" + v + "' type='button'>PDF v" + v + "</button>").join("") +
+    (s.repo_url ? "<button class='btn' id='rq' type='button'>Re-run verification</button>" : "") +
+    (s.final_name ? "<button class='btn' id='fin' type='button'>Source files: " + esc(s.final_name) + "</button>" : "") +
+    "<button class='btn' id='alink' type='button'>Reissue author link</button></div><div id='alinkout'></div>" +
+    (s.status === "accepted" ? (s.level === "A" && s.verify_status !== "passed" ? "<p class='err'>Accepted, but not published yet: the formal proof of this version has not passed verification.</p>" : "<p class='mute'>Accepted: the article page is generated and published automatically within an hour.</p>") : "") +
+    (s.article_url ? "<p>Published: <a href='" + esc(s.article_url) + "'>" + esc(s.article_url) + "</a></p>" : "") +
+    "<h3>Verification " + vtag(s.verify_status) + "</h3>" + (checks ? "<ul>" + checks + "</ul>" : "") + flags +
     (s.verify_run_url ? "<p><a href='" + esc(s.verify_run_url) + "' rel='noopener'>GitHub Actions run</a></p>" : "") +
+    "<h3>Referees</h3>" + reviewsHtml +
+    "<form id='inv' class='row2'><input id='rname' placeholder='Referee name' required><input id='remail' type='email' placeholder='Email'><input id='rdue' type='date'><button class='btn solid'>Invite referee</button></form><div id='invout'></div>" +
+    "<h3>Decision</h3><div class='row2'><select id='dec'><option value='revision_requested'>Revision requested</option><option value='accepted'>Accept</option><option value='rejected'>Decline</option></select>" +
+    "<button class='btn solid' id='decgo' type='button'>Record decision</button></div><textarea id='letter' style='min-height:220px'>" + esc(s.decision_letter || letterDefault) + "</textarea><div id='decout'></div>" +
+    (s.decision_at ? "<p class='mute'>Last decision recorded " + esc(s.decision_at) + "; the letter and referee comments to the author are shown on the author's status page.</p>" : "") +
+    "<details><summary><b>Acknowledgement email</b></summary>" + copyBox("To " + s.corresponding_email, "Subject: Submission " + s.id + " received\\n\\nDear " + firstName(authors) + ",\\n\\nThank you for submitting \\"" + s.title + "\\" to the Journal of Machine-Verified Mathematics. Your submission ID is " + s.id + ". You can follow its progress, including the verification of the formal proof, with the private link you received when submitting.\\n\\nYours sincerely,\\nThe editors") + "</details>" +
     "<dl class='kv'><dt>Type</dt><dd>" + esc(s.article_type) + "</dd><dt>Level claimed</dt><dd>" + esc(s.level) + "</dd><dt>Corresponding</dt><dd>" + esc(s.corresponding_email) + "</dd><dt>MSC</dt><dd>" + esc(s.msc) + "</dd>" +
     "<dt>Repository</dt><dd>" + (s.repo_url ? "<a href='" + esc(s.repo_url) + "/tree/" + esc(s.commit_sha) + "' rel='noopener'>" + esc(s.repo_url) + "</a> @ <code>" + esc((s.commit_sha || "").slice(0, 12)) + "</code>" : "none") + "</dd>" +
     "<dt>Proof assistant</dt><dd>" + esc(s.proof_assistant) + "</dd><dt>Registry</dt><dd>" + esc(s.registry_id) + "</dd></dl>" +
@@ -118,22 +158,51 @@ async function showSub(id) {
     "<h3>Problem source</h3><p style='white-space:pre-wrap'>" + esc(s.problem_source) + "</p>" +
     "<h3>AI-use statement</h3><p style='white-space:pre-wrap'>" + esc(s.ai_use) + "</p>" +
     "<h3>Prior work search</h3><p style='white-space:pre-wrap'>" + esc(s.prior_search) + "</p>" +
+    (d.revisions.length ? "<h3>Revisions</h3>" + d.revisions.map((r) => "<details><summary>Version " + esc(r.version) + " · " + esc(r.created_at) + (r.commit_sha ? " · <code>" + esc(r.commit_sha.slice(0, 12)) + "</code>" : "") + "</summary><p style='white-space:pre-wrap'>" + esc(r.response) + "</p></details>").join("") : "") +
     "<h3>Editor notes (private)</h3><textarea id='notes'>" + esc(s.editor_notes) + "</textarea>" +
-    "<h3>History</h3><ul>" + d.events.map((e) => "<li><span class='mute'>" + esc(e.at) + "</span> " + esc(e.actor) + ": " + esc(e.kind) + "</li>").join("") + "</ul></div>";
-  $("#save").addEventListener("click", async () => {
-    await api("update", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status: $("#st").value, notes: $("#notes").value }) });
-    $("#msg").textContent = "Saved"; renderSubs();
-  });
+    "<h3>History</h3><ul>" + d.events.map((e) => "<li><span class='mute'>" + esc(e.at) + "</span> " + esc(e.actor) + ": " + esc(e.kind) + (e.detail ? " <span class='mute'>(" + esc(e.detail) + ")</span>" : "") + "</li>").join("") + "</ul></div>";
+  const post = (path, body) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  wireCopy($("#detail"));
+  $("#save").addEventListener("click", async () => { await post("update", { id, status: $("#st").value, notes: $("#notes").value }); $("#msg").textContent = "Saved"; renderSubs(); });
   const rq = $("#rq");
-  if (rq) rq.addEventListener("click", async () => {
-    await api("update", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, requeue: true }) });
-    $("#msg").textContent = "Queued; the runner picks it up within 15 minutes"; renderSubs();
+  if (rq) rq.addEventListener("click", async () => { await post("update", { id, requeue: true }); $("#msg").textContent = "Queued; the runner picks it up within 15 minutes"; });
+  document.querySelectorAll(".pdf").forEach((b) => b.addEventListener("click", async () => {
+    const r = await api("paper?id=" + encodeURIComponent(id) + "&v=" + b.dataset.v);
+    window.open(URL.createObjectURL(await r.blob()), "_blank");
+  }));
+  const fin = $("#fin");
+  if (fin) fin.addEventListener("click", async () => {
+    const r = await api("final?id=" + encodeURIComponent(id));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = id + "-" + s.final_name; a.click();
   });
-  $("#pdf").addEventListener("click", async (e) => {
+  $("#alink").addEventListener("click", async () => {
+    if (!confirm("Issue a new private link? The author's old link stops working.")) return;
+    const r = await post("author-link", { id });
+    const link = SITE + r.link;
+    $("#alinkout").innerHTML = copyBox("New author link (shown once)", "Subject: Your submission " + s.id + "\\n\\nDear " + firstName(authors) + ",\\n\\nHere is a new private link to follow your submission \\"" + s.title + "\\":\\n" + link + "\\n\\nThe previous link no longer works.\\n\\nYours sincerely,\\nThe editors");
+    wireCopy($("#alinkout"));
+  });
+  document.querySelectorAll(".cancel").forEach((b) => b.addEventListener("click", async () => { await post("referee-cancel", { review_id: b.dataset.r }); showSub(id); }));
+  $("#inv").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const r = await api("paper?id=" + encodeURIComponent(id));
-    const blob = await r.blob();
-    window.open(URL.createObjectURL(blob), "_blank");
+    const name = $("#rname").value.trim();
+    if (!name) return;
+    const r = await post("referee", { id, name, email: $("#remail").value.trim(), due: $("#rdue").value });
+    const link = SITE + r.link;
+    const due = $("#rdue").value ? " by " + $("#rdue").value : " within four weeks";
+    await showSub(id);
+    $("#invout").innerHTML = copyBox("Invitation to " + name + " (link shown once)", "Subject: Review request: " + s.title + "\\n\\nDear " + name + ",\\n\\nWould you be willing to review \\"" + s.title + "\\" for the Journal of Machine-Verified Mathematics?\\n\\n" +
+      (s.level === "A" ? "The main result has been checked by a proof assistant, and the verification record is on the review page. We do not ask you to check the proof line by line; we ask whether the result is new and significant, whether the formal statement says what the paper claims, and whether the paper explains the work well.\\n\\n" : "") +
+      "The paper, the abstract and a short report form are at this private link:\\n" + link + "\\n\\nIf you can, please send your report" + due + ". If you cannot review it, the same page lets you decline.\\n\\nWith thanks,\\nThe editors");
+    wireCopy($("#invout"));
+  });
+  $("#decgo").addEventListener("click", async () => {
+    const st = $("#dec").value, letter = $("#letter").value;
+    if (!confirm("Record this decision? The letter becomes visible on the author's status page.")) return;
+    await post("decision", { id, status: st, letter });
+    await showSub(id); renderSubs();
+    $("#decout").innerHTML = copyBox("Email to " + s.corresponding_email, "Subject: Decision on " + s.id + "\\n\\n" + letter + "\\n\\n(The decision and any referee comments are also on your private status page." + (st === "accepted" ? " Please upload the LaTeX sources there." : st === "revision_requested" ? " You can upload the revised version there." : "") + ")");
+    wireCopy($("#decout"));
   });
 }
 

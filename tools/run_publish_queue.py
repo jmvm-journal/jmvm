@@ -16,7 +16,7 @@ TOKEN = os.environ["ID_TOKEN"]
 
 def req(path, data=None, raw=False):
     r = urllib.request.Request(API + path, data=json.dumps(data).encode() if data is not None else None,
-                               headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "jmvm-publisher/1.0"},
+                               headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "jmvm-runner/1.0"},
                                method="POST" if data is not None else "GET")
     with urllib.request.urlopen(r, timeout=120) as resp:
         return resp.read() if raw else json.load(resp)
@@ -38,9 +38,19 @@ def main():
         args = [sys.executable, "tools/publish_article.py", "--submission", "pub/%s/sub.json" % sid, "--pdf", "pub/%s/paper.pdf" % sid]
         if sub.get("level") == "A" and sub.get("repo_url") and sub.get("commit_sha"):
             proj = "pub/%s/project" % sid
-            sh("git", "clone", "--quiet", sub["repo_url"], proj)
-            sh("git", "checkout", "--quiet", sub["commit_sha"], cwd=proj)
-            args += ["--project", proj]
+            tgz = "pub/%s/source.tar.gz" % sid
+            try:
+                # the archive saved at verification time is the authoritative copy of the verified commit
+                open(tgz, "wb").write(req("/api/runner/source?id=%s&commit=%s" % (sid, sub["commit_sha"]), raw=True))
+                os.makedirs(proj, exist_ok=True)
+                sh("tar", "xzf", os.path.abspath(tgz), cwd=proj)
+                print("using archived source for", sid)
+            except Exception as e:
+                print("no archived source (%s); cloning" % e)
+                sh("git", "clone", "--quiet", sub["repo_url"], proj)
+                sh("git", "checkout", "--quiet", sub["commit_sha"], cwd=proj)
+                sh("git", "archive", "--format=tar.gz", "-o", os.path.abspath(tgz), sub["commit_sha"], cwd=proj)
+            args += ["--project", proj, "--source-archive", tgz]
         path = subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1]
         done.append((sid, SITE + "/" + path))
         print("built", sid, path)

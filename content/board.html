@@ -66,7 +66,7 @@
 </div></section>
 <script>
 {
-const API = "https://jmvm-api.informaze.org";
+const API = location.hostname.endsWith("informaze.org") ? "https://jmvm-api.informaze.org" : "http://localhost:8787";
 const f = document.getElementById("ap"), out = document.getElementById("apout"), go = document.getElementById("apgo");
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 f.addEventListener("submit", async (e) => {

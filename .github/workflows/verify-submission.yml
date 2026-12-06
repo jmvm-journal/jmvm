@@ -60,6 +60,21 @@ jobs:
             --repo "${{ inputs.repository }}" --commit "${{ inputs.commit }}" \
             --workdir work --out "out/${{ inputs.submission_id }}.json"
 
+      - name: Archive the verified source
+        if: always() && startsWith(inputs.submission_id, 'S-')
+        run: |
+          if [ -d work/project/.git ]; then
+            git -C work/project archive --format=tar.gz -o "$PWD/source.tgz" "${{ inputs.commit }}"
+            SIZE=$(stat -c %s source.tgz)
+            if [ "$SIZE" -lt 24000000 ]; then
+              ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+              curl -sf -X POST -A "jmvm-runner/1.0" -H "Authorization: Bearer $ID_TOKEN" --data-binary @source.tgz \
+                "https://jmvm-api.informaze.org/api/runner/source?id=${{ inputs.submission_id }}&commit=${{ inputs.commit }}" || echo "source upload failed"
+            else
+              echo "source archive is $SIZE bytes; too large for the archive store"
+            fi
+          fi
+
       - name: Render browsable proof
         if: always()
         run: |
@@ -90,7 +105,7 @@ jobs:
           json.dump({"id": os.environ["SID"], "run_url": os.environ["RUN_URL"], "record": rec}, open("result.json", "w"))
           PY
           ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
-          curl -sf -X POST -H "Authorization: Bearer $ID_TOKEN" -H "Content-Type: application/json" \
+          curl -sf -X POST -A "jmvm-runner/1.0" -H "Authorization: Bearer $ID_TOKEN" -H "Content-Type: application/json" \
             --data @result.json https://jmvm-api.informaze.org/api/result
 
       - name: Fail if verification failed

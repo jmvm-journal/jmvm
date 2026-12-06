@@ -1,32 +1,71 @@
-<!--{"title": "Submission status", "nav": "authors", "noindex": true, "desc": "Follow the status and verification of your submission.", "head": "<style>.st{max-width:760px}.card{border:2px solid var(--rule);padding:20px;margin-top:18px}.checks{list-style:none;padding:0}.checks li{display:flex;gap:10px;align-items:center;margin:8px 0}.dot{width:22px;height:22px;border:1.5px solid #111;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}.dot.y{background:var(--seal);color:#111}.dot.n{background:#b00020;color:#fff;border-color:#b00020}.tl{list-style:none;padding:0;border-left:2px solid var(--hair);margin-left:6px}.tl li{padding:4px 0 4px 14px}.tl time{color:var(--mute);font-size:14px;margin-right:8px}</style>"}-->
+<!--{"title": "Submission status", "nav": "authors", "noindex": true, "desc": "Follow the status and verification of your submission.", "head": "<style>.st{max-width:780px}.card{border:2px solid var(--rule);padding:20px;margin-top:18px}.checks{list-style:none;padding:0}.checks li{display:flex;gap:10px;align-items:center;margin:8px 0}.dot{width:22px;height:22px;border:1.5px solid #111;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}.dot.y{background:var(--seal);color:#111}.dot.n{background:#b00020;color:#fff;border-color:#b00020}.tl{list-style:none;padding:0;border-left:2px solid var(--hair);margin-left:6px}.tl li{padding:4px 0 4px 14px}.tl time{color:var(--mute);font-size:14px;margin-right:8px}.letter{white-space:pre-wrap;background:var(--plane2);padding:14px 16px;border-left:4px solid var(--rule)}.f{display:grid;gap:6px;margin:14px 0}.f label{font-weight:600}.f input,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:140px}.out{border:2px solid var(--rule);padding:12px 14px;margin-top:12px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}button.btn{font:inherit;cursor:pointer}</style>"}-->
 <section class="band"><div class="wrap st">
 <h1>Submission status</h1>
 <div id="box" class="card"><p>Loading…</p></div>
-<p class="meta">This page is private to whoever holds its link. Status changes appear here; editors will also write to the corresponding author.</p>
+<div id="actions"></div>
+<p class="meta">This page is private to whoever holds its link. If you lose the link, write to the editors with your submission ID and they will send a new one.</p>
 </div></section>
 <script>
 {
-const API = "https://jmvm-api.informaze.org";
-const box = document.getElementById("box");
+const API = location.hostname.endsWith("informaze.org") ? "https://jmvm-api.informaze.org" : "http://localhost:8787";
+const box = document.getElementById("box"), actions = document.getElementById("actions");
 const q = new URLSearchParams(location.search);
+const ID = q.get("id"), TOKEN = q.get("token");
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const label = { submitted: "Received", desk_review: "With the editor", under_review: "Under review", revision_requested: "Revision requested",
-  accepted: "Accepted, being prepared for publication", published: "Published", rejected: "Declined", withdrawn: "Withdrawn" };
+  revised: "Revised version received", accepted: "Accepted, being prepared for publication", published: "Published", rejected: "Declined", withdrawn: "Withdrawn" };
 const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Failed" };
 const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
   axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
+
+function uploadForm(kind, d) {
+  if (kind === "revise") {
+    return "<div class='card'><h2 style='margin-top:0'>Send your revised version</h2>" +
+      "<form id='rev'><div class='f'><label for='rpdf'>Revised paper (PDF)</label><input id='rpdf' name='paper' type='file' accept='application/pdf,.pdf' required></div>" +
+      (d.level === "A" ? "<div class='f'><label for='rcommit'>Commit of the revised formal project (full hash; may be unchanged)</label><input id='rcommit' name='commit_sha' value='" + esc(d.commit_sha) + "' spellcheck='false'></div>" +
+        "<div class='f'><label for='rrepo'>Repository (change only if it moved)</label><input id='rrepo' name='repo_url' value='" + esc(d.repo_url) + "'></div>" : "") +
+      "<div class='f'><label for='rresp'>Response to the referees</label><textarea id='rresp' name='response' required placeholder='Point by point: what you changed, or why not'></textarea></div>" +
+      "<button class='btn solid' type='submit'>Send revision</button><div id='revout' class='out' hidden role='status'></div></form></div>";
+  }
+  return "<div class='card'><h2 style='margin-top:0'>Upload the LaTeX sources</h2><p>One .zip or .tar.gz file with the LaTeX source, bibliography and figures of the accepted version." +
+    (d.final_name ? " Received so far: <strong>" + esc(d.final_name) + "</strong>; uploading again replaces it." : "") + "</p>" +
+    "<form id='fin'><div class='f'><label for='ffile'>Source files</label><input id='ffile' name='file' type='file' accept='.zip,.gz,.tgz,.tex' required></div>" +
+    "<button class='btn solid' type='submit'>Upload</button><div id='finout' class='out' hidden role='status'></div></form></div>";
+}
+function wire(formId, outId, path) {
+  const f = document.getElementById(formId), out = document.getElementById(outId);
+  if (!f) return;
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(f); fd.set("id", ID); fd.set("token", TOKEN);
+    const btn = f.querySelector("button"); btn.disabled = true;
+    try {
+      const r = await fetch(API + path, { method: "POST", body: fd });
+      const d = await r.json();
+      out.hidden = false;
+      if (r.ok) { out.className = "out ok"; out.textContent = "Received. Thank you."; setTimeout(load, 1200); }
+      else { out.className = "out bad"; out.textContent = d.error || "Not received. Please try again."; btn.disabled = false; }
+    } catch (err) { out.hidden = false; out.className = "out bad"; out.textContent = "The service could not be reached. Please try again later."; btn.disabled = false; }
+  });
+}
 async function load() {
-  if (!q.get("id") || !q.get("token")) { box.innerHTML = "<p>This link is incomplete. Use the full link you received after submitting.</p>"; return; }
+  if (!ID || !TOKEN) { box.innerHTML = "<p>This link is incomplete. Use the full link you received after submitting.</p>"; return; }
   try {
-    const r = await fetch(API + "/api/status?id=" + encodeURIComponent(q.get("id")) + "&token=" + encodeURIComponent(q.get("token")));
+    const r = await fetch(API + "/api/status?id=" + encodeURIComponent(ID) + "&token=" + encodeURIComponent(TOKEN));
     const d = await r.json();
     if (!r.ok) { box.innerHTML = "<p>" + esc(d.error) + "</p>"; return; }
     const checks = d.verify_checks ? "<ul class='checks'>" + Object.entries(d.verify_checks).map(([k, v]) =>
       "<li><span class='dot " + (v ? "y" : "n") + "'>" + (v ? "✓" : "✕") + "</span>" + esc(names[k] || k) + "</li>").join("") + "</ul>" : "";
-    box.innerHTML = "<p class='meta' style='margin:0'><code>" + esc(d.id) + "</code> · level " + esc(d.level) + "</p><h2 style='margin:.3em 0 .6em'>" + esc(d.title) + "</h2>" +
+    const letter = d.decision_letter ? "<h3>Letter from the editors</h3><div class='letter'>" + esc(d.decision_letter) + "</div>" : "";
+    box.innerHTML = "<p class='meta' style='margin:0'><code>" + esc(d.id) + "</code> · level " + esc(d.level) + " · version " + esc(d.version) + "</p><h2 style='margin:.3em 0 .6em'>" + esc(d.title) + "</h2>" +
       "<dl class='kv'><dt>Status</dt><dd><strong>" + esc(label[d.status] || d.status) + "</strong></dd><dt>Verification</dt><dd>" + esc(vlabel[d.verify_status] || d.verify_status) +
-      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd>" + (d.article_url ? "<dt>Article</dt><dd><a href='" + esc(d.article_url) + "'>" + esc(d.article_url) + "</a></dd>" : "") + "<dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" +
-      checks + "<h3>History</h3><ul class='tl'>" + d.events.map((e) => "<li><time>" + esc(e.at.slice(0, 16).replace("T", " ")) + "</time>" + esc(e.kind) + "</li>").join("") + "</ul>";
+      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd>" +
+      (d.article_url ? "<dt>Article</dt><dd><a href='" + esc(d.article_url) + "'>" + esc(d.article_url) + "</a></dd>" : "") +
+      "<dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" + checks + letter +
+      "<h3>History</h3><ul class='tl'>" + d.events.map((e) => "<li><time>" + esc(e.at.slice(0, 16).replace("T", " ")) + "</time>" + esc(e.kind) + "</li>").join("") + "</ul>";
+    actions.innerHTML = (d.can_revise ? uploadForm("revise", d) : "") + (d.can_upload_final ? uploadForm("final", d) : "");
+    wire("rev", "revout", "/api/revise");
+    wire("fin", "finout", "/api/final");
     if (d.verify_status === "queued" || d.verify_status === "running") setTimeout(load, 60000);
   } catch (e) {
     box.innerHTML = "<p>The status service could not be reached. Please try again later.</p>";

@@ -29,7 +29,12 @@ CREATE TABLE IF NOT EXISTS submissions (
   verify_updated_at TEXT,
   editor_notes TEXT DEFAULT '',
   published_at TEXT,
-  article_url TEXT
+  article_url TEXT,
+  version INTEGER DEFAULT 1,
+  decision_letter TEXT,
+  decision_at TEXT,
+  final_name TEXT,
+  final_size INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS events (
@@ -59,3 +64,36 @@ CREATE TABLE IF NOT EXISTS applications (
 
 CREATE INDEX IF NOT EXISTS idx_sub_verify ON submissions(verify_status);
 CREATE INDEX IF NOT EXISTS idx_events_sub ON events(submission_id);
+
+CREATE TABLE IF NOT EXISTS revisions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  submission_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  repo_url TEXT,
+  commit_sha TEXT,
+  response TEXT,
+  paper_name TEXT,
+  paper_size INTEGER
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  id TEXT PRIMARY KEY,
+  submission_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  referee_name TEXT NOT NULL,
+  referee_email TEXT,
+  token_hash TEXT NOT NULL,
+  status TEXT NOT NULL,               -- invited, submitted, declined, cancelled
+  due_date TEXT,
+  recommendation TEXT,                -- accept, minor, major, reject
+  novelty TEXT,
+  significance TEXT,
+  exposition TEXT,
+  statement_ok TEXT,
+  comments_author TEXT,
+  comments_editor TEXT,
+  submitted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reviews_sub ON reviews(submission_id);
+CREATE INDEX IF NOT EXISTS idx_revisions_sub ON revisions(submission_id);
