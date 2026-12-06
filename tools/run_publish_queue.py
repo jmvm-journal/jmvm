@@ -16,7 +16,7 @@ TOKEN = os.environ["ID_TOKEN"]
 
 def req(path, data=None, raw=False):
     r = urllib.request.Request(API + path, data=json.dumps(data).encode() if data is not None else None,
-                               headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"},
+                               headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "jmvm-publisher/1.0"},
                                method="POST" if data is not None else "GET")
     with urllib.request.urlopen(r, timeout=120) as resp:
         return resp.read() if raw else json.load(resp)
