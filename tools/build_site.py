@@ -64,8 +64,7 @@ def page(rel_out, header, body):
     )
     notice = header.get(
         "notice",
-        'This journal is in preparation. Submissions are open as a pilot and the '
-        '<a href="%sboard.html">editorial board</a> is being formed. Articles marked <strong>Demonstration</strong> show the format only.' % pre,
+        '',
     )
     title = header["title"]
     full_title = title if title == JOURNAL else "%s | %s" % (title, JOURNAL)
@@ -87,7 +86,7 @@ def page(rel_out, header, body):
 {robots}{head}
 </head>
 <body>
-<div class="notice"><div class="wrap">{notice}</div></div>
+{notice}
 <header class="mast band" style="padding-block:0"><div class="wrap">
 <a class="brand" href="{pre}index.html">{mark}<span>{journal}<small>{tagline}</small></span></a>
 <nav class="nav" aria-label="Main">{nav}</nav>
@@ -106,7 +105,7 @@ def page(rel_out, header, body):
 """.format(
         full_title=esc(full_title), desc=esc(header.get("desc", TAGLINE)), title=esc(title), journal=JOURNAL,
         tagline=TAGLINE, fonts=FONTS, pre=pre, head=header.get("head", "").replace("{pre}", pre),
-        notice=notice, mark=MARK, robots='<meta name="robots" content="noindex">\n' if header.get("noindex") else "", nav=navhtml, body=body.replace("{pre}", pre),
+        notice=('<div class="notice"><div class="wrap">%s</div></div>' % notice) if notice else "", mark=MARK, robots='<meta name="robots" content="noindex">\n' if header.get("noindex") else "", nav=navhtml, body=body.replace("{pre}", pre),
     )
     out = os.path.join(SITE, rel_out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
