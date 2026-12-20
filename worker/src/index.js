@@ -206,7 +206,7 @@ async function submit(req, env) {
   const ip = req.headers.get("cf-connecting-ip") || "unknown";
   let f;
   try { f = await req.formData(); } catch { return json({ error: "expected a multipart form" }, 400); }
-  if (f.get("website")) return json({ error: "rejected" }, 400); // honeypot
+  const hp = !!(f.get("hp_x9") || f.get("website")); // honeypot: kept and flagged, never rejected (browser autofill can fill it)
   if (await limited(env, ip, "submit", 5)) return json({ error: "too many submissions from this address; try again in an hour" }, 429);
   try {
     const type = str(f.get("article_type"), 20, false, "Article type") || "research";
@@ -264,6 +264,7 @@ async function submit(req, env) {
         await sha256(tok), level === "A" ? "queued" : "not_applicable")
       .run();
     await log(env, id, "author", "submitted", level === "A" ? "verification queued" : null);
+    if (hp) await log(env, id, "system", "honeypot field was filled", null);
     const emailed = await sendMail(env, corr, "JMVM submission received: " + id,
       "Dear " + authors[0].name + ",\n\nThank you for your submission to the Journal of Machine-Verified Mathematics.\n\n" +
       "Submission ID: " + id + "\nTitle: " + title + "\nVerification level: " + level + "\n\n" +
@@ -471,7 +472,7 @@ async function apply(req, env) {
   const ip = req.headers.get("cf-connecting-ip") || "unknown";
   let f;
   try { f = await req.formData(); } catch { return json({ error: "expected a form" }, 400); }
-  if (f.get("website")) return json({ error: "rejected" }, 400);
+  const hp = !!(f.get("hp_x9") || f.get("website")); // honeypot: kept and flagged, never rejected
   if (await limited(env, ip, "apply", 5)) return json({ error: "too many applications from this address; try again in an hour" }, 429);
   try {
     const email = str(f.get("email"), 200, true, "Email");
@@ -482,7 +483,7 @@ async function apply(req, env) {
       .bind(id, now(), str(f.get("name"), 200, true, "Name"), email, str(f.get("position"), 200, false, "Position"),
         str(f.get("institution"), 300, false, "Institution"), (str(f.getAll("roles").join(", "), 300, false, "Role") || "Referee"),
         str(f.get("areas"), 500, false, "Areas"), str(f.get("assistants"), 300, false, "Proof assistants"),
-        str(f.get("publications_url"), 500, false, "Publication list"), str(f.get("statement"), 4000, false, "Statement"))
+        str(f.get("publications_url"), 500, false, "Publication list"), ((hp ? "[honeypot field was filled] " : "") + (str(f.get("statement"), 4000, false, "Statement") || "")))
       .run();
     return json({ id });
   } catch (e) {
