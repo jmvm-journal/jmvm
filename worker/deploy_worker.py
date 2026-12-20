@@ -91,7 +91,13 @@ def main():
     for name, rel in (("RESEND_KEY", os.path.join("vps-access", "resend-key.txt")), ("ZENODO_TOKEN", "zenodo_token.txt")):
         path = os.path.join(ONEC, rel)
         if os.path.exists(path):
-            meta["bindings"].append({"type": "secret_text", "name": name, "text": open(path, encoding="utf-8").read().strip()})
+            text = open(path, encoding="utf-8-sig").read()
+            if name == "RESEND_KEY":
+                m = re.search(r"^\s*RESEND_READ_KEY_IMAZE\s*[=:]\s*(re_[A-Za-z0-9_]+)", text, re.M)
+                if not m:
+                    sys.exit("RESEND_READ_KEY_IMAZE not found in resend-key.txt")
+                text = m.group(1)
+            meta["bindings"].append({"type": "secret_text", "name": name, "text": text.strip()})
             print("binding", name)
         else:
             print("no", rel, "- %s not set" % name)

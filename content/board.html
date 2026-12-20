@@ -1,20 +1,10 @@
-<!--{"title": "Editorial board", "nav": "board", "head": "<style>.f{display:grid;gap:6px;margin:14px 0}.f label{font-weight:600}.f input,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 16px}.chk{display:flex;gap:10px;align-items:center;margin:6px 0}.chk input,.f .chk input{width:22px;height:22px;min-height:0;padding:0}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:14px 16px;margin-top:16px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}</style>", "desc": "Editorial board of the Journal of Machine-Verified Mathematics. Mathematicians at any career stage, in any country, can apply to referee or edit for the journal."}-->
-<section class="band"><div class="wrap doc">
-<div class="prose">
+<!--{"title": "Editorial board", "nav": "board", "head": "<style>.bd{max-width:760px}.bd .lede{margin-bottom:8px}.bd form{margin-top:8px}.f{display:grid;gap:6px;margin:14px 0}.f label{font-weight:600}.f input,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:0 16px}.chk{display:flex;gap:10px;align-items:center;margin:6px 0}.chk input,.f .chk input{width:22px;height:22px;min-height:0;padding:0}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:14px 16px;margin-top:16px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}</style>", "desc": "Editorial board of the Journal of Machine-Verified Mathematics. Mathematicians in any area and any country can apply to join the editorial board."}-->
+<section class="band"><div class="wrap"><div class="bd">
 <h1>Join the editorial board</h1>
-<p class="lede">We are looking for mathematicians in any area and any country to referee and edit papers. PhD students and early-career researchers are welcome as referees.</p>
-<p>You do not need to know Lean or any proof assistant. A referee is asked whether a result is new, whether it matters, and whether the paper explains it clearly.</p>
-
-<h2 id="roles">What you can do</h2>
-<ul>
-<li><strong>Referee.</strong> Read a paper in your area when we ask, and send a short report. You can say no to any request.</li>
-<li><strong>Handling editor.</strong> Look after one to three papers a month in your area: find referees and recommend a decision.</li>
-<li><strong>Formalization editor.</strong> For people who use Lean, Isabelle or Rocq: advise on formal proofs when needed.</li>
-</ul>
-<p>Editors are appointed for two to three years.</p>
+<p class="lede">We are looking for editors in every area of mathematics and from every country.</p>
+<p>An editor handles papers in their own area: reads the submission, asks one or two colleagues for an opinion, and recommends a decision. You do not need to know Lean or any proof assistant. Editors are appointed for two to three years.</p>
 
 <h2 id="apply">Apply</h2>
-<p>It takes two minutes. We reply by email.</p>
 <form id="ap" novalidate>
 <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div class="two">
@@ -23,18 +13,12 @@
 </div>
 <div class="f"><label for="institution">University or institution, and country</label><input id="institution" name="institution" autocomplete="organization"></div>
 <div class="f"><label for="areas">Your area of mathematics</label><input id="areas" name="areas" placeholder="For example: graph theory, number theory, PDEs"></div>
-<fieldset class="f" style="border:0;padding:0;margin:16px 0"><legend style="font-weight:600;margin-bottom:6px">I would like to be a</legend>
-<label class="chk"><input type="checkbox" name="roles" value="Referee" checked><span>Referee</span></label>
-<label class="chk"><input type="checkbox" name="roles" value="Handling editor"><span>Handling editor</span></label>
-<label class="chk"><input type="checkbox" name="roles" value="Formalization editor"><span>Formalization editor</span></label>
-</fieldset>
 <div class="f"><label for="publications_url">Link to your papers or profile (optional)</label><input id="publications_url" name="publications_url" placeholder="Google Scholar, ORCID, zbMATH or your web page"></div>
 <div class="f"><label for="statement">Anything else (optional)</label><textarea id="statement" name="statement" maxlength="4000" style="min-height:80px"></textarea></div>
 <button class="btn solid" type="submit" id="apgo" style="font:inherit;cursor:pointer">Send</button>
 <div id="apout" class="out" hidden role="status" aria-live="polite"></div>
 </form>
-</div>
-</div></section>
+</div></div></section>
 <script>
 {
 const API = location.hostname.endsWith("informaze.org") ? "https://jmvm-api.informaze.org" : "http://localhost:8787";
@@ -44,6 +28,7 @@ const say = (cls, html) => { out.hidden = false; out.className = "out " + cls; o
 f.addEventListener("submit", async (e) => {
   e.preventDefault();
   const fd = new FormData(f);
+  fd.set("roles", "Editor");
   if (!String(fd.get("name") || "").trim()) return say("bad", "Write your name.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(fd.get("email") || "").trim())) return say("bad", "Write a valid email address.");
   go.disabled = true;
