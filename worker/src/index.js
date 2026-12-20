@@ -209,10 +209,10 @@ async function submit(req, env) {
   if (f.get("website")) return json({ error: "rejected" }, 400); // honeypot
   if (await limited(env, ip, "submit", 5)) return json({ error: "too many submissions from this address; try again in an hour" }, 429);
   try {
-    const type = str(f.get("article_type"), 20, true, "Article type");
+    const type = str(f.get("article_type"), 20, false, "Article type") || "research";
     if (!["research", "note", "verification"].includes(type)) throw new Bad("Unknown article type");
     const title = str(f.get("title"), 300, true, "Title");
-    const abstract = str(f.get("abstract"), 5000, true, "Abstract");
+    const abstract = str(f.get("abstract"), 5000, false, "Abstract");
     let authors;
     try { authors = JSON.parse(f.get("authors") || "[]"); } catch { throw new Bad("Authors could not be read"); }
     if (!Array.isArray(authors) || !authors.length || authors.length > 30) throw new Bad("Give between 1 and 30 authors");
@@ -224,7 +224,7 @@ async function submit(req, env) {
     }));
     const corr = str(f.get("corresponding_email"), 200, true, "Corresponding email");
     if (!EMAIL.test(corr)) throw new Bad("Corresponding email is not valid");
-    const level = str(f.get("level"), 1, true, "Verification level");
+    const level = str(f.get("level"), 1, false, "Verification level") || "C";
     if (!["A", "B", "C"].includes(level)) throw new Bad("Unknown verification level");
     let repo = "", commit = "", archive = null;
     if (level === "A") {
@@ -239,7 +239,7 @@ async function submit(req, env) {
       }
     }
     const corrTable = str(f.get("correspondence"), 5000, level === "A", "Correspondence table");
-    const aiUse = str(f.get("ai_use"), 5000, true, "AI-use statement");
+    const aiUse = str(f.get("ai_use"), 5000, false, "AI-use statement") || "No AI used.";
     const paper = f.get("paper");
     if (!paper || typeof paper === "string") throw new Bad("Attach the paper as a PDF file");
     if (paper.size > MAX_PDF) throw new Bad("The PDF is larger than 20 MB");
@@ -480,8 +480,8 @@ async function apply(req, env) {
     await env.DB.prepare(`INSERT INTO applications (id, created_at, name, email, position, institution, roles, areas, assistants,
       publications_url, statement) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(id, now(), str(f.get("name"), 200, true, "Name"), email, str(f.get("position"), 200, false, "Position"),
-        str(f.get("institution"), 300, false, "Institution"), str(f.getAll("roles").join(", "), 300, true, "Role"),
-        str(f.get("areas"), 500, true, "Areas"), str(f.get("assistants"), 300, false, "Proof assistants"),
+        str(f.get("institution"), 300, false, "Institution"), (str(f.getAll("roles").join(", "), 300, false, "Role") || "Referee"),
+        str(f.get("areas"), 500, false, "Areas"), str(f.get("assistants"), 300, false, "Proof assistants"),
         str(f.get("publications_url"), 500, false, "Publication list"), str(f.get("statement"), 4000, false, "Statement"))
       .run();
     return json({ id });

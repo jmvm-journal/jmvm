@@ -1,140 +1,139 @@
-<!--{"title": "Submit a paper", "nav": "authors", "desc": "Submit a paper with a machine-checked proof to the Journal of Machine-Verified Mathematics. The formal proof is verified automatically; there are no fees.", "head": "<style>.form{max-width:760px}.form fieldset{border:0;border-top:2px solid var(--rule);margin:28px 0 0;padding:16px 0 0}.form legend{font-weight:600;font-size:21px;padding:0 10px 0 0}.f{display:grid;gap:6px;margin:16px 0}.f label{font-weight:600}.f small{color:var(--mute);font-size:14px}.f input,.f select,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.f input:focus,.f select:focus,.f textarea:focus{outline:3px solid var(--seal);outline-offset:1px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0 16px}.au{border:1px solid var(--hair);padding:4px 14px 10px;margin:10px 0}.au .two{align-items:end}.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0}.chk input{width:22px;height:22px;flex:none;margin-top:2px}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:16px 18px;margin-top:20px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}button.btn{font:inherit;cursor:pointer}</style>"}-->
+<!--{"title": "Submit a paper", "nav": "authors", "desc": "Submit a mathematics paper to the Journal of Machine-Verified Mathematics. No fees, no account. A formal proof is welcome but not required.", "head": "<style>[hidden]{display:none!important}.form{max-width:760px}.form fieldset{border:0;border-top:2px solid var(--rule);margin:28px 0 0;padding:16px 0 0}.form legend{font-weight:600;font-size:21px;padding:0 10px 0 0}.f{display:grid;gap:6px;margin:16px 0}.f label{font-weight:600}.f small{color:var(--mute);font-size:14px}.f input,.f select,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);padding:9px 11px;min-height:44px;width:100%}.f textarea{min-height:110px}.f input:focus,.f select:focus,.f textarea:focus{outline:3px solid var(--seal);outline-offset:1px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:0 16px}.au{border:1px solid var(--hair);padding:4px 14px 10px;margin:10px 0}.au .two{align-items:end}.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0}.chk input{width:22px;height:22px;flex:none;margin-top:2px}.hp{position:absolute;left:-9999px}.out{border:2px solid var(--rule);padding:16px 18px;margin-top:20px}.out.ok{background:var(--seal);color:#111;border-color:#111}.out.bad{border-color:#b00020}.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}button.btn{font:inherit;cursor:pointer}details.more{border:2px solid var(--rule);padding:4px 16px;margin-top:28px}details.more summary{cursor:pointer;font-weight:600;font-size:19px;padding:10px 0}.steps{margin:14px 0 0;padding-left:22px}.steps li{margin:4px 0}</style>"}-->
 <section class="band"><div class="wrap">
 <h1>Submit a paper</h1>
-<p class="lede">Send the paper and point to the formal proof. The proof is built and checked automatically; you can follow the result on your status page.</p>
-<p class="meta">Read the <a href="{pre}authors.html">guide for authors</a> first.</p>
+<p class="lede">Send your paper as a PDF. There are no fees and you do not need an account.</p>
+<ol class="steps">
+<li>Fill in the form below and attach the PDF.</li>
+<li>You get a private link by email. Use it to follow your paper.</li>
+<li>An editor reads the paper and replies, usually within four weeks.</li>
+</ol>
+<p class="meta">A machine-checked proof (for example in Lean) is welcome but not required. Papers without one are reviewed by referees in the usual way.</p>
 
 <form id="sub" class="form" novalidate>
 <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-<fieldset><legend>The paper</legend>
-<div class="f"><label for="article_type">Article type</label>
-<select id="article_type" name="article_type"><option value="research">Research article</option><option value="note">Short note</option><option value="verification">Verification of a published result</option></select></div>
-<div class="f"><label for="title">Title</label><input id="title" name="title" required maxlength="300"></div>
-<div class="f"><label for="abstract">Abstract</label><textarea id="abstract" name="abstract" required maxlength="5000"></textarea></div>
-<div class="f"><label for="msc">MSC 2020 classes</label><input id="msc" name="msc" placeholder="11B05, 11B83"></div>
-<div class="f"><label for="paper">Paper (PDF, up to 20 MB)</label><input id="paper" name="paper" type="file" accept="application/pdf,.pdf" required><small>LaTeX sources are requested after acceptance.</small></div>
-</fieldset>
-
-<fieldset><legend>Authors</legend>
-<div id="authors"></div>
-<button type="button" class="btn" id="addau">Add another author</button>
-<div class="f"><label for="corresponding_email">Corresponding author's email</label><input id="corresponding_email" name="corresponding_email" type="email" required autocomplete="email"><small>Used only for this submission.</small></div>
-</fieldset>
-
-<fieldset><legend>Verification</legend>
-<div class="f"><label for="level">Verification level claimed</label>
-<select id="level" name="level"><option value="A">A: fully formal (proof checked by a proof assistant)</option><option value="B">B: certified computation</option><option value="C">C: human-verified, AI use disclosed</option></select>
-<small><a href="{pre}about.html#levels">What the levels mean</a></small></div>
-<div id="formal">
+<fieldset><legend>About you</legend>
 <div class="two">
-<div class="f"><label for="proof_assistant">Proof assistant</label><select id="proof_assistant" name="proof_assistant"><option>Lean 4</option></select><small>Other systems are planned.</small></div>
-<div class="f"><label for="registry_id">Registry ID (optional)</label><input id="registry_id" name="registry_id" placeholder="PALOMAR-2026-..."></div>
+<div class="f"><label for="a_name">Your name</label><input id="a_name" required autocomplete="name"></div>
+<div class="f"><label for="corresponding_email">Your email</label><input id="corresponding_email" name="corresponding_email" type="email" required autocomplete="email"></div>
 </div>
+<div class="f"><label for="a_aff">University or institution, and country</label><input id="a_aff" placeholder="University of Nairobi, Kenya"><small>If you have no institution, write your city and country.</small></div>
+<div class="f"><label for="coauthors">Other authors (if any)</label><textarea id="coauthors" style="min-height:80px" placeholder="One author per line: name, institution, country"></textarea></div>
+</fieldset>
+
+<fieldset><legend>Your paper</legend>
+<div class="f"><label for="title">Title</label><input id="title" name="title" required maxlength="300"></div>
+<div class="f"><label for="abstract">Abstract (optional)</label><textarea id="abstract" name="abstract" maxlength="5000"></textarea><small>You can copy it from the paper.</small></div>
+<div class="f"><label for="paper">Paper (PDF, up to 20 MB)</label><input id="paper" name="paper" type="file" accept="application/pdf,.pdf" required><small>Any layout is fine. We ask for the LaTeX or Word file only if the paper is accepted.</small></div>
+</fieldset>
+
+<fieldset><legend>Did you use AI tools to write the paper or find the proof?</legend>
+<label class="chk" style="margin:8px 0"><input type="radio" name="ai" value="no" checked> No</label>
+<label class="chk" style="margin:8px 0"><input type="radio" name="ai" value="yes"> Yes</label>
+<div class="f" id="ai_box" hidden><label for="ai_use">Which tools, and what did they do?</label><textarea id="ai_use" name="ai_use" placeholder="For example: ChatGPT helped with English; the proof of Lemma 3 was suggested by an AI model and checked by us."></textarea></div>
+</fieldset>
+
+<details class="more" id="formal_d">
+<summary>I have a machine-checked proof (Lean 4)</summary>
+<p class="meta">Give the formal project and we check it automatically. The paper is then labelled Level A. See the <a href="{pre}authors.html#formal">guide for formal projects</a>.</p>
 <div class="f"><label>Formal project</label>
 <label class="chk" style="margin:6px 0"><input type="radio" name="src_kind" value="repo" checked> A public git repository (GitHub, GitLab, Codeberg or any other host)</label>
-<label class="chk" style="margin:6px 0"><input type="radio" name="src_kind" value="archive"> Upload the project as a .zip or .tar.gz file (for private repositories, or no repository)</label></div>
+<label class="chk" style="margin:6px 0"><input type="radio" name="src_kind" value="archive"> Upload the project as a .zip or .tar.gz file</label></div>
 <div id="src-repo">
 <div class="f"><label for="repo_url">Repository address</label><input id="repo_url" name="repo_url" placeholder="https://github.com/owner/project"></div>
-<div class="f"><label for="commit_sha">Commit to verify (full 40-character hash)</label><input id="commit_sha" name="commit_sha" pattern="[0-9a-f]{40}" placeholder="880d923260c4553da6747f3893b42eddc36323b5" autocomplete="off" spellcheck="false"></div>
+<div class="f"><label for="commit_sha">Commit to check (full 40-character hash)</label><input id="commit_sha" name="commit_sha" placeholder="880d923260c4553da6747f3893b42eddc36323b5" autocomplete="off" spellcheck="false"></div>
 </div>
 <div id="src-archive" hidden>
-<div class="f"><label for="project_archive">Project archive (at most 24 MB)</label><input id="project_archive" name="project_archive" type="file" accept=".zip,.tar.gz,.tgz,application/zip,application/gzip"><small>The whole Lake project with <code>lean-toolchain</code> and <code>lake-manifest.json</code>, without the <code>.lake</code> build folder. The archive is kept as the verified version and published with the article.</small></div>
+<div class="f"><label for="project_archive">Project archive (at most 24 MB)</label><input id="project_archive" name="project_archive" type="file" accept=".zip,.tar.gz,.tgz,application/zip,application/gzip"><small>The whole Lake project with <code>lean-toolchain</code> and <code>lake-manifest.json</code>, without the <code>.lake</code> folder.</small></div>
 </div>
-<p class="meta" style="margin-top:0">The project needs a <code>comparator.json</code> naming the statement module, the proof module and the theorems, as described in the <a href="{pre}authors.html#formal">guide</a>.</p>
-<div class="f"><label for="correspondence">Correspondence table</label><textarea id="correspondence" name="correspondence" placeholder="Theorem 1.1 -> Namespace.main_theorem"></textarea><small>One line per numbered result in the paper.</small></div>
-</div>
-</fieldset>
+<div class="f"><label for="correspondence">Which formal theorem proves which result in the paper</label><textarea id="correspondence" name="correspondence" placeholder="Theorem 1.1 -> Namespace.main_theorem"></textarea><small>One line per numbered result.</small></div>
+<div class="f"><label for="registry_id">Palomar registry ID (optional)</label><input id="registry_id" name="registry_id" placeholder="PALOMAR-2026-..."></div>
+</details>
 
-<fieldset><legend>Provenance</legend>
-<div class="f"><label for="problem_source">Problem source</label><textarea id="problem_source" name="problem_source" placeholder="Who posed the problem, where, and links"></textarea></div>
-<div class="f"><label for="ai_use">AI-use statement</label><textarea id="ai_use" name="ai_use" required placeholder="Models used and their role; what the human authors did; whether anyone else has read the argument. Write None if no AI was used."></textarea><small>See the <a href="{pre}policies.html#ai">AI-use policy</a>.</small></div>
-<div class="f"><label for="prior_search">Search for earlier proofs</label><textarea id="prior_search" name="prior_search" placeholder="Where you looked and what you found"></textarea></div>
-</fieldset>
-
-<fieldset><legend>Statement</legend>
-<label class="chk"><input type="checkbox" id="confirm" name="confirm" value="yes"><span>All authors have read the paper, understand the main argument, take responsibility for the submission, and agree to its submission. The work is not under consideration elsewhere.</span></label>
-</fieldset>
+<label class="chk" style="margin-top:28px"><input type="checkbox" id="confirm" name="confirm" value="yes"><span>All authors agree to this submission and take responsibility for the paper. It has not been published and is not under review at another journal.</span></label>
 
 <div class="btnrow"><button class="btn solid" type="submit" id="go">Submit</button></div>
 <div id="out" class="out" hidden role="status" aria-live="polite"></div>
 </form>
+<p class="meta" style="margin-top:28px">Questions? Write to <a href="mailto:jmvm@informaze.org">jmvm@informaze.org</a>.</p>
 </div></section>
 <script>
 {
 const API = location.hostname.endsWith("informaze.org") ? "https://jmvm-api.informaze.org" : "http://localhost:8787";
-const box = document.getElementById("authors");
-let n = 0;
-function addAuthor() {
-  n++;
-  const d = document.createElement("div");
-  d.className = "au";
-  d.innerHTML = '<div class="two"><div class="f"><label for="an' + n + '">Name</label><input id="an' + n + '" class="a-name" autocomplete="name"></div>' +
-    '<div class="f"><label for="aa' + n + '">Affiliation</label><input id="aa' + n + '" class="a-aff"></div>' +
-    '<div class="f"><label for="ae' + n + '">Email</label><input id="ae' + n + '" class="a-email" type="email"></div>' +
-    '<div class="f"><label for="ao' + n + '">ORCID (optional)</label><input id="ao' + n + '" class="a-orcid" placeholder="0000-0000-0000-0000"></div></div>' +
-    (n > 1 ? '<button type="button" class="btn rm">Remove this author</button>' : "");
-  box.appendChild(d);
-  const rm = d.querySelector(".rm");
-  if (rm) rm.addEventListener("click", () => d.remove());
-}
-addAuthor();
-document.getElementById("addau").addEventListener("click", addAuthor);
-const level = document.getElementById("level");
-const formal = document.getElementById("formal");
-level.addEventListener("change", () => { formal.hidden = level.value !== "A"; });
+const $ = (id) => document.getElementById(id);
+const formalD = $("formal_d");
 const srcKind = () => (document.querySelector("input[name=src_kind]:checked") || {}).value;
 document.querySelectorAll("input[name=src_kind]").forEach((r) => r.addEventListener("change", () => {
-  document.getElementById("src-repo").hidden = srcKind() !== "repo";
-  document.getElementById("src-archive").hidden = srcKind() !== "archive";
+  $("src-repo").hidden = srcKind() !== "repo";
+  $("src-archive").hidden = srcKind() !== "archive";
 }));
+const aiVal = () => (document.querySelector("input[name=ai]:checked") || {}).value;
+document.querySelectorAll("input[name=ai]").forEach((r) => r.addEventListener("change", () => { $("ai_box").hidden = aiVal() !== "yes"; }));
 
-const form = document.getElementById("sub");
-const out = document.getElementById("out");
-const go = document.getElementById("go");
+const form = $("sub"), out = $("out"), go = $("go");
 function show(cls, html) { out.hidden = false; out.className = "out " + cls; out.innerHTML = html; out.scrollIntoView({ block: "nearest" }); }
+const bad = (m) => show("bad", "<strong>Not submitted.</strong> " + m);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const name = $("a_name").value.trim(), email = $("corresponding_email").value.trim();
+  if (!name) return bad("Write your name.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad("Write a valid email address.");
+  if (!$("title").value.trim()) return bad("Write the title of the paper.");
+  const pdf = $("paper").files[0];
+  if (!pdf) return bad("Attach the paper as a PDF file.");
+  if (pdf.size > 20 * 1024 * 1024) return bad("The PDF is larger than 20 MB.");
+  if (aiVal() === "yes" && !$("ai_use").value.trim()) return bad("Say briefly which AI tools you used and how.");
+  if (!$("confirm").checked) return bad("Tick the box above the Submit button.");
+  const authors = [{ name, affiliation: $("a_aff").value.trim(), email, orcid: "" }];
+  $("coauthors").value.split("\n").map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const i = l.indexOf(",");
+    authors.push(i < 0 ? { name: l, affiliation: "", email: "", orcid: "" } : { name: l.slice(0, i).trim(), affiliation: l.slice(i + 1).trim(), email: "", orcid: "" });
+  });
   const fd = new FormData(form);
-  const authors = Array.from(box.querySelectorAll(".au")).map((d) => ({
-    name: d.querySelector(".a-name").value.trim(), affiliation: d.querySelector(".a-aff").value.trim(),
-    email: d.querySelector(".a-email").value.trim(), orcid: d.querySelector(".a-orcid").value.trim() })).filter((a) => a.name);
   fd.set("authors", JSON.stringify(authors));
-  if (!document.getElementById("confirm").checked) fd.delete("confirm");
-  fd.delete("src_kind");
-  if (level.value !== "A") { ["repo_url", "commit_sha", "correspondence", "proof_assistant", "project_archive"].forEach((k) => fd.delete(k)); }
-  else if (srcKind() === "archive") {
-    const f = document.getElementById("project_archive").files[0];
-    if (!f) { show("bad", "<strong>Not submitted.</strong> Choose the project archive, or give a repository and commit."); return; }
-    if (f.size > 24 * 1024 * 1024) { show("bad", "<strong>Not submitted.</strong> The project archive is larger than 24 MB. Leave out the .lake folder."); return; }
-    fd.delete("repo_url"); fd.delete("commit_sha");
-  } else fd.delete("project_archive");
+  fd.set("article_type", "research");
+  fd.delete("ai"); fd.delete("src_kind");
+  if (aiVal() !== "yes") fd.set("ai_use", "No AI used.");
+  if (!$("confirm").checked) fd.delete("confirm");
+  const formal = formalD.open;
+  if (!formal) {
+    fd.set("level", "C");
+    ["repo_url", "commit_sha", "correspondence", "registry_id", "project_archive"].forEach((k) => fd.delete(k));
+  } else {
+    fd.set("level", "A"); fd.set("proof_assistant", "Lean 4");
+    if (srcKind() === "archive") {
+      const f = $("project_archive").files[0];
+      if (!f) return bad("Choose the project archive, or give a repository and commit.");
+      if (f.size > 24 * 1024 * 1024) return bad("The project archive is larger than 24 MB. Leave out the .lake folder.");
+      fd.delete("repo_url"); fd.delete("commit_sha");
+    } else fd.delete("project_archive");
+  }
   go.disabled = true; go.textContent = "Uploading…";
   try {
     const r = await fetch(API + "/api/submit", { method: "POST", body: fd });
     const d = await r.json();
-    if (!r.ok) { show("bad", "<strong>Not submitted.</strong> " + esc(d.error || "Please try again.")); return; }
+    if (!r.ok) { bad(esc(d.error || "Please try again.")); return; }
     const link = new URL("status.html", location.href);
     link.searchParams.set("id", d.id); link.searchParams.set("token", d.token);
-    show("ok", "<strong>Received.</strong> Your submission ID is <code>" + esc(d.id) + "</code>.<br>Keep this private link to follow your submission. It is shown only once, so copy it or save the receipt now:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
+    show("ok", "<strong>Received.</strong> Your submission number is <code>" + esc(d.id) + "</code>.<br>This private link shows the progress of your paper. Save it now:<br><a href=\"" + esc(link.href) + "\">" + esc(link.href) + "</a>" +
       "<div class=\"btnrow\" style=\"margin-top:12px\"><button type=\"button\" class=\"btn\" id=\"cplink\">Copy link</button><button type=\"button\" class=\"btn\" id=\"receipt\">Save receipt</button></div>" +
-      (d.emailed ? "<p>A copy of this link has been sent to " + esc(fd.get("corresponding_email")) + ".</p>" : "<p>We could not email the link, so keep it now. A lost link can be replaced on the <a href=\"status.html\">status page</a>.</p>") +
-      (level.value === "A" ? "<p>Verification starts within 15 minutes and usually takes 20 to 40 minutes.</p>" : ""));
-    const receipt = "Journal of Machine-Verified Mathematics\nSubmission receipt\n\nSubmission ID: " + d.id + "\nTitle: " + document.getElementById("title").value +
+      (d.emailed ? "<p>We also sent the link to " + esc(email) + ". If you do not see it, look in the spam folder.</p>" : "<p>We could not email the link, so please save it now. A lost link can be replaced on the <a href=\"status.html\">status page</a>.</p>") +
+      (formal ? "<p>The formal proof check starts within 15 minutes.</p>" : ""));
+    const receipt = "Journal of Machine-Verified Mathematics\nSubmission receipt\n\nSubmission number: " + d.id + "\nTitle: " + $("title").value +
       "\nReceived: " + new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC\n\nPrivate status link (keep it secret):\n" + link.href + "\n";
-    document.getElementById("cplink").addEventListener("click", async (ev) => {
+    $("cplink").addEventListener("click", async (ev) => {
       try { await navigator.clipboard.writeText(link.href); ev.target.textContent = "Copied"; } catch (err) { ev.target.textContent = "Select the link and copy it"; }
     });
-    document.getElementById("receipt").addEventListener("click", () => {
+    $("receipt").addEventListener("click", () => {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([receipt], { type: "text/plain" }));
       a.download = "JMVM-" + d.id + "-receipt.txt"; a.click();
     });
-    form.querySelectorAll("input,textarea,select,#go,#addau,.rm").forEach((el) => { el.disabled = true; });
+    form.querySelectorAll("input,textarea,select,#go").forEach((el) => { el.disabled = true; });
   } catch (err) {
-    show("bad", "<strong>Not submitted.</strong> The submission service could not be reached. Please try again later.");
+    bad("The submission service could not be reached. Check your connection and try again.");
   } finally {
     if (out.className.indexOf("ok") < 0) { go.disabled = false; go.textContent = "Submit"; }
   }

@@ -1,9 +1,8 @@
-<!--{"title": "For authors", "nav": "authors", "desc": "How to prepare and submit a paper with a machine-checked proof to the Journal of Machine-Verified Mathematics: what to include, the automatic checks, review, and archiving."}-->
+<!--{"title": "For authors", "nav": "authors", "desc": "How to submit a paper to the Journal of Machine-Verified Mathematics: what to send, how review works, and how to add an optional machine-checked proof."}-->
 <section class="band"><div class="wrap doc">
 <nav class="toc" aria-label="On this page">
 <a href="#prepare">What to prepare</a>
-<a href="#formal">The formal project</a>
-<a href="#submit">The submission form</a>
+<a href="#formal">Adding a formal proof</a>
 <a href="#checks">Automatic checks</a>
 <a href="#review">Review and revision</a>
 <a href="#accept">After acceptance</a>
@@ -11,18 +10,19 @@
 </nav>
 <div class="prose">
 <h1>For authors</h1>
-<p class="lede">You send a paper and a formal proof. The machine checks the proof; people judge the mathematics. There are no fees.</p>
+<p class="lede">Send your paper as a PDF. There are no fees at any stage. A machine-checked proof is welcome but not required.</p>
 <p><a class="btn solid" href="{pre}submit.html">Submit a paper</a></p>
 
-<h2 id="prepare">What to prepare</h2>
-<ol>
-<li><strong>The paper</strong>, in LaTeX, any reasonable class. It should state the problem and its history, the main result, and a proof or proof outline that a specialist can follow without reading the formal code. Say which parts were found or written with AI help.</li>
-<li><strong>The formal project</strong>, in a public Git repository or as a zip file (see below).</li>
-<li><strong>A correspondence table</strong> listing each numbered result in the paper and the name of the formal theorem that proves it, for example <code>Theorem 1.1 → Hofstadter.density_eq_two_thirds</code>.</li>
-<li><strong>An AI-use statement</strong> (see <a href="{pre}policies.html#ai">AI-use policy</a>).</li>
-</ol>
+<h2 id="prepare">What to send</h2>
+<ul>
+<li><strong>The paper as a PDF.</strong> Written in LaTeX, Word or anything else. Any layout is fine. It should state the problem, the main result and a complete proof that a specialist can follow.</li>
+<li><strong>Your name, email and institution</strong>, and those of any co-authors.</li>
+<li><strong>A note on AI use</strong>, if you used AI tools for the writing or the proof (see the <a href="{pre}policies.html#ai">AI-use policy</a>).</li>
+</ul>
+<p>Papers without a formal proof are refereed in the usual way and labelled Level C. Papers with a formal proof that passes the automatic check are labelled Level A.</p>
 
-<h2 id="formal">The formal project</h2>
+<h2 id="formal">Adding a formal proof (optional)</h2>
+<p>If you have a Lean 4 proof of your result, open "I have a machine-checked proof" on the submission form and give the project. It should follow these rules:</p>
 <ul>
 <li>Pin every version: for Lean, a <code>lean-toolchain</code> file and a <code>lake-manifest.json</code> that fixes the revision of Mathlib and every other dependency.</li>
 <li>Put the main statement in a short file of its own (for example <code>Challenge.lean</code>), with the definitions it needs and the proof replaced by <code>sorry</code>. This is the file the editor compares with the paper, so keep it readable and commented.</li>
@@ -33,22 +33,8 @@
 <li>A project already registered with <a href="https://palomar-registry.org/">Palomar</a> is in the right shape. Give its registry ID in the form.</li>
 </ul>
 
-<h2 id="submit">The submission form</h2>
-<div class="scroll"><table class="stack">
-<thead><tr><th>Field</th><th>What to give</th></tr></thead>
-<tbody>
-<tr><td data-l="Field">Paper</td><td data-l="Give">PDF and LaTeX source</td></tr>
-<tr><td data-l="Field">Formal project</td><td data-l="Give">Repository URL and full commit hash, or a zip file</td></tr>
-<tr><td data-l="Field">Proof assistant</td><td data-l="Give">Name and version (read from the project where possible)</td></tr>
-<tr><td data-l="Field">Correspondence table</td><td data-l="Give">Paper result → formal theorem name</td></tr>
-<tr><td data-l="Field">Problem source</td><td data-l="Give">Who posed the problem, where, and links (paper, problem list, database entry)</td></tr>
-<tr><td data-l="Field">AI use</td><td data-l="Give">Models used, their role, and what the human authors did</td></tr>
-<tr><td data-l="Field">Prior work search</td><td data-l="Give">How you looked for earlier proofs, and what you found</td></tr>
-<tr><td data-l="Field">Registry ID</td><td data-l="Give">Optional, for example a Palomar entry</td></tr>
-</tbody></table></div>
-
 <h2 id="checks">Automatic checks</h2>
-<p>Within minutes of submission, the formal project is built in a clean sandbox:</p>
+<p>If you gave a formal project, it is built automatically in a clean sandbox within an hour of submission:</p>
 <ul>
 <li>the project builds at its pinned versions;</li>
 <li>no <code>sorry</code> or new axioms outside the statement file; the axioms of each listed theorem are printed and compared with the allowed set;</li>
@@ -76,7 +62,13 @@
 <p>Yes, if you have read and understood it, can explain it in the paper, and take responsibility for it as an author. AI systems cannot be authors.</p>
 <h3>My proof is already on arXiv and in Palomar. Can I still submit?</h3>
 <p>Yes. Preprints and registry entries are not prior publication.</p>
-<h3>Do I need to know Lean well?</h3>
-<p>You need a project that builds and a statement file that a reader can check against your paper. How the proof was written is up to you, as long as you disclose AI use.</p>
+<h3>Is there a fee?</h3>
+<p>No. Submission, publication and reading are free.</p>
+<h3>Do I need to know Lean?</h3>
+<p>No. A formal proof is optional. Without one, your paper is refereed in the usual way.</p>
+<h3>Is my English good enough?</h3>
+<p>Referees judge the mathematics. If the language needs work, the editor will say so and give you time to revise. You may use AI tools to improve the English; mention it in the AI-use note.</p>
+<h3>I did not receive the email with my link.</h3>
+<p>Look in the spam folder. You can ask for a new link on the <a href="{pre}status.html">status page</a>, or write to <a href="mailto:jmvm@informaze.org">jmvm@informaze.org</a>.</p>
 </div>
 </div></section>
