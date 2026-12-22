@@ -18,11 +18,17 @@ const ID = q.get("id"), TOKEN = q.get("token");
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const label = { submitted: "Received", desk_review: "With the editor", under_review: "Under review", revision_requested: "Revision requested",
   revised: "Revised version received", accepted: "Accepted, being prepared for publication", published: "Published", rejected: "Declined", withdrawn: "Withdrawn" };
-const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Not passed yet: the paper is still being considered, and you can send a corrected project to the editorial office" };
+const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Not passed yet: the paper is still being considered, and you can send a corrected project below" };
 const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
   axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
 
 function uploadForm(kind, d) {
+  if (kind === "project") {
+    return "<div class='card'><h2 style='margin-top:0'>Send a corrected formal project</h2><p>The Lean check did not pass (see the errors above). Upload the corrected project and it will be checked again. The paper itself stays as it is.</p>" +
+      "<form id='proj'><div class='f'><label for='parch'>Corrected project (.zip or .tar.gz, at most 24 MB)</label><input id='parch' name='project_archive' type='file' accept='.zip,.tar.gz,.tgz'><small>Without the .lake build folder.</small></div>" +
+      "<div class='f'><label for='prepo'>Or a public repository and commit</label><input id='prepo' name='repo_url' placeholder='https://github.com/...' spellcheck='false'><input id='pcommit' name='commit_sha' placeholder='full 40-character commit hash' spellcheck='false' style='margin-top:6px'></div>" +
+      "<button class='btn solid' type='submit'>Send for checking</button><div id='projout' class='out' hidden role='status'></div></form></div>";
+  }
   if (kind === "revise") {
     return "<div class='card'><h2 style='margin-top:0'>Send your revised version</h2>" +
       "<form id='rev'><div class='f'><label for='rpdf'>Revised paper (PDF)</label><input id='rpdf' name='paper' type='file' accept='application/pdf,.pdf' required></div>" +
@@ -82,7 +88,8 @@ async function load() {
       (d.doi ? "<dt>DOI</dt><dd><a href='https://doi.org/" + esc(d.doi) + "'>" + esc(d.doi) + "</a></dd>" : "") +
       "<dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" + checks + letter +
       "<h3>History</h3><ul class='tl'>" + d.events.map((e) => "<li><time>" + esc(e.at.slice(0, 16).replace("T", " ")) + "</time>" + esc(e.kind) + "</li>").join("") + "</ul>";
-    actions.innerHTML = (d.can_revise ? uploadForm("revise", d) : "") + (d.can_upload_final ? uploadForm("final", d) : "");
+    actions.innerHTML = (d.can_reupload_project ? uploadForm("project", d) : "") + (d.can_revise ? uploadForm("revise", d) : "") + (d.can_upload_final ? uploadForm("final", d) : "");
+    wire("proj", "projout", "/api/project");
     wire("rev", "revout", "/api/revise");
     wire("fin", "finout", "/api/final");
     if (d.verify_status === "queued" || d.verify_status === "running") setTimeout(load, 60000);

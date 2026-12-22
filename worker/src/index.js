@@ -27,6 +27,7 @@ export default {
       if (p === "/api/apply" && req.method === "POST") return cors(env, await apply(req, env));
       if (p === "/api/status" && req.method === "GET") return cors(env, await status(url, env));
       if (p === "/api/revise" && req.method === "POST") return cors(env, await revise(req, env));
+      if (p === "/api/project" && req.method === "POST") return cors(env, await reproject(req, env));
       if (p === "/api/final" && req.method === "POST") return cors(env, await finalFiles(req, env));
       if (p === "/api/review" && req.method === "GET") return cors(env, await reviewGet(url, env));
       if (p === "/api/review/paper" && req.method === "GET") return cors(env, await reviewPaper(url, env));
@@ -301,8 +302,42 @@ async function status(url, env) {
     updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checksOf(row), verify_error: verifyErrorOf(row), verify_run_url: row.verify_run_url,
     article_url: row.article_url || null, doi: row.zenodo_status === "published" ? row.doi : null, repo_url: row.repo_url, commit_sha: row.commit_sha,
     decision_letter: row.decision_at ? row.decision_letter : null, decision_at: row.decision_at || null, reports,
-    can_revise: row.status === "revision_requested", can_upload_final: ["accepted", "published"].includes(row.status),
+    can_revise: row.status === "revision_requested", can_reupload_project: canReupload(row), can_upload_final: ["accepted", "published"].includes(row.status),
     final_name: row.final_name || null, events: ev.results });
+}
+
+// ---------- author: corrected formal project after a failed check ----------
+function canReupload(row) {
+  return row.level === "A" && row.verify_status === "failed" && ["submitted", "under_review", "revised"].includes(row.status);
+}
+async function reproject(req, env) {
+  let f;
+  try { f = await req.formData(); } catch { return json({ error: "expected a multipart form" }, 400); }
+  try {
+    const row = await authorRow(env, f.get("id"), f.get("token"));
+    if (!row) return json({ error: "No submission with this ID and access key" }, 404);
+    if (!canReupload(row)) throw new Bad("A corrected project can be sent only after a verification run that did not pass");
+    let repo, commit;
+    const archive = await readArchive(f.get("project_archive"));
+    if (archive) {
+      repo = UPLOAD; commit = archive.hash;
+      await env.FILES.put("source/" + row.id + "/" + archive.hash, archive.buf, { metadata: { size: archive.buf.byteLength, name: archive.name, at: now(), uploaded: true } });
+    } else {
+      const newRepo = str(f.get("repo_url"), 300, false, "Repository URL");
+      commit = str(f.get("commit_sha"), 40, false, "Commit").toLowerCase();
+      if (!newRepo || !commit) throw new Bad("Upload the corrected project, or give a repository and a commit");
+      if (!GIT_REPO.test(newRepo)) throw new Bad("Repository must be the https address of a public git repository");
+      if (!SHA.test(commit)) throw new Bad("Commit must be the full 40-character hash");
+      repo = normRepo(newRepo);
+    }
+    await env.DB.prepare("UPDATE submissions SET repo_url = ?, commit_sha = ?, verify_status = 'queued', verify_record = NULL, updated_at = ? WHERE id = ?")
+      .bind(repo, commit, now(), row.id).run();
+    await log(env, row.id, "author", "corrected formal project sent", "verification queued");
+    return json({ ok: true });
+  } catch (e) {
+    if (e instanceof Bad) return json({ error: e.message }, 400);
+    throw e;
+  }
 }
 
 // ---------- author: revision and final files ----------
