@@ -93,6 +93,24 @@ def declared_names(src):
     return names
 
 
+def declared_theorems(src):
+    """Fully qualified names of theorem/lemma declarations (namespace-aware, simple)."""
+    names, stack = [], []
+    for line in strip_comments(src).splitlines():
+        m = re.match(r"^\s*namespace\s+([\w.]+)", line)
+        if m:
+            stack.append(m.group(1))
+            continue
+        m = re.match(r"^\s*end\s+([\w.]+)\s*$", line)
+        if m and stack and stack[-1] == m.group(1):
+            stack.pop()
+            continue
+        m = re.match(r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+)?(?:theorem|lemma)\s+([A-Za-z_][\w.']*)", line)
+        if m and not line.lstrip().startswith("private"):
+            names.append(".".join(stack + [m.group(1)]))
+    return names
+
+
 def lean_eval(root, module, commands, tag):
     """Run a scratch file importing `module` and return its output."""
     scratch = os.path.join(root, ".jmvm_%s.lean" % tag)
@@ -168,14 +186,23 @@ def main():
         rec["source"] = {"repository": a.repo, "commit": a.commit}
 
     cfg_path = os.path.join(root, "comparator.json")
-    if not os.path.exists(cfg_path):
-        sys.exit("comparator.json missing")
-    cfg = json.load(open(cfg_path, encoding="utf-8"))
-    chal, sol = cfg["challenge_module"], cfg["solution_module"]
-    theorems, allowed = cfg["theorem_names"], set(cfg["permitted_axioms"])
+    basic = not os.path.exists(cfg_path)
+    if basic:
+        # No comparator.json: check build, sorry, forbidden constructs and axioms of every theorem;
+        # the statement is compared with the paper by the editor.
+        cfg = {"permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]}
+        chal = sol = None
+        theorems, allowed = [], set(cfg["permitted_axioms"])
+        rec["mode"] = "basic (no comparator.json)"
+    else:
+        cfg = json.load(open(cfg_path, encoding="utf-8"))
+        chal, sol = cfg["challenge_module"], cfg["solution_module"]
+        theorems, allowed = cfg["theorem_names"], set(cfg["permitted_axioms"])
     rec["config"] = cfg
-    rec["toolchain"] = open(os.path.join(root, "lean-toolchain"), encoding="utf-8").read().strip()
-    manifest = json.load(open(os.path.join(root, "lake-manifest.json"), encoding="utf-8"))
+    tc = os.path.join(root, "lean-toolchain")
+    rec["toolchain"] = open(tc, encoding="utf-8").read().strip() if os.path.exists(tc) else None
+    mf = os.path.join(root, "lake-manifest.json")
+    manifest = json.load(open(mf, encoding="utf-8")) if os.path.exists(mf) else {}
     rec["dependencies"] = [{"name": p["name"], "url": p.get("url"), "rev": p.get("rev")} for p in manifest.get("packages", [])]
 
     files = lean_files(root)
@@ -195,7 +222,7 @@ def main():
         f.write(log)
 
     # 2. sorry
-    chal_file = os.path.relpath(module_path(root, chal), root).replace(os.sep, "/")
+    chal_file = os.path.relpath(module_path(root, chal), root).replace(os.sep, "/") if chal else None
     sorry_hits = sorted({m.group(1) for m in re.finditer(r"warning: ([^:\s]+\.lean):\d+:\d+: declaration uses .sorry.", log)})
     bad_sorry = [p for p in sorry_hits if p != chal_file]
     rec["checks"]["sorry"] = {"pass": not bad_sorry, "files_with_sorry": bad_sorry,
@@ -220,13 +247,34 @@ def main():
 
     # 4. axioms
     ax = {}
-    if code == 0:
+    if basic and code == 0:
+        built = os.path.join(root, ".lake", "build", "lib")
+        for p in files:
+            mod = p[:-5].replace("/", ".")
+            if not any(os.path.exists(os.path.join(d, *mod.split(".")) + ".olean")
+                       for d in (os.path.join(built, "lean"), built)):
+                continue
+            thms = declared_theorems(open(os.path.join(root, p), encoding="utf-8").read())
+            if not thms:
+                continue
+            theorems += thms
+            c, out = lean_eval(root, mod, print_cmds(thms, "#print axioms"), "axioms")
+            for n, txt in split_blocks(out, thms, "axioms").items():
+                m = re.search(r"depends on axioms:\s*\[(.*?)\]", txt, re.S)
+                ax[n] = sorted(re.sub(r"\.\{.*?\}$", "", x.strip()) for x in m.group(1).split(",")) if m else ([] if "does not depend on any axioms" in txt else None)
+    elif code == 0:
         c, out = lean_eval(root, sol, print_cmds(theorems, "#print axioms"), "axioms")
         for n, txt in split_blocks(out, theorems, "axioms").items():
             m = re.search(r"depends on axioms:\s*\[(.*?)\]", txt, re.S)
             ax[n] = sorted(re.sub(r"\.\{.*?\}$", "", x.strip()) for x in m.group(1).split(",")) if m else ([] if "does not depend on any axioms" in txt else None)
     ok_ax = bool(ax) and all(v is not None and set(v) <= allowed for v in ax.values()) and set(ax) == set(theorems)
     rec["checks"]["axioms"] = {"pass": ok_ax, "by_theorem": ax, "permitted": sorted(allowed)}
+
+    if basic:
+        rec["checks"]["statement"] = {"pass": True, "available": False,
+                                      "note": "no comparator.json; the editor compares the formal statements with the paper"}
+        rec["checks"]["comparator"] = {"pass": True, "available": False, "note": "no comparator.json"}
+        return finish(rec, a)
 
     # 5. statement
     chal_src = open(module_path(root, chal), encoding="utf-8").read()
@@ -256,7 +304,10 @@ def main():
             cmp = {"pass": True, "available": False,
                    "note": "toolchain has no lake comparator; statement and axioms rest on checks 4 and 5"}
     rec["checks"]["comparator"] = cmp
+    return finish(rec, a)
 
+
+def finish(rec, a):
     rec["finished_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     rec["pass"] = all(v["pass"] for v in rec["checks"].values())
     with open(a.out, "w", encoding="utf-8") as f:

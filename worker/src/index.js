@@ -192,6 +192,10 @@ async function refereeRow(env, r, t) {
   if (!rv || rv.status === "cancelled" || !same(await sha256(t || ""), rv.token_hash)) return null;
   return rv;
 }
+function verifyErrorOf(row) {
+  if (!row.verify_record) return null;
+  try { return JSON.parse(row.verify_record).error || null; } catch { return null; }
+}
 function checksOf(row) {
   if (!row.verify_record) return null;
   try { const r = JSON.parse(row.verify_record); return Object.fromEntries(Object.entries(r.checks || {}).map(([k, v]) => [k, !!v.pass])); } catch { return null; }
@@ -294,7 +298,7 @@ async function status(url, env) {
     reports = rv.results.filter((x) => (x.comments_author || "").trim()).map((x, i) => ({ referee: "Referee " + (i + 1), comments: x.comments_author }));
   }
   return json({ id: row.id, title: row.title, status: row.status, level: row.level, version: row.version || 1, created_at: row.created_at,
-    updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checksOf(row), verify_run_url: row.verify_run_url,
+    updated_at: row.updated_at, verify_status: row.verify_status, verify_checks: checksOf(row), verify_error: verifyErrorOf(row), verify_run_url: row.verify_run_url,
     article_url: row.article_url || null, doi: row.zenodo_status === "published" ? row.doi : null, repo_url: row.repo_url, commit_sha: row.commit_sha,
     decision_letter: row.decision_at ? row.decision_letter : null, decision_at: row.decision_at || null, reports,
     can_revise: row.status === "revision_requested", can_upload_final: ["accepted", "published"].includes(row.status),

@@ -82,10 +82,11 @@ jobs:
           SID: ${{ inputs.submission_id }}
         run: |
           if [ "$REPO" = "upload" ]; then
-            python3 jmvm/pipeline/verify.py --path work/project --commit "$COMMIT" --out "out/$SID.json"
+            python3 jmvm/pipeline/verify.py --path work/project --commit "$COMMIT" --out "out/$SID.json" 2>&1 | tee verify.out
           else
-            python3 jmvm/pipeline/verify.py --repo "$REPO" --commit "$COMMIT" --workdir work --out "out/$SID.json"
+            python3 jmvm/pipeline/verify.py --repo "$REPO" --commit "$COMMIT" --workdir work --out "out/$SID.json" 2>&1 | tee verify.out
           fi
+          exit ${PIPESTATUS[0]}
 
       - name: Archive the verified source
         if: always() && startsWith(inputs.submission_id, 'S-')
@@ -128,7 +129,12 @@ jobs:
           try:
               rec = json.load(open(path))
           except Exception as e:
-              rec = {"pass": False, "checks": {"build": {"pass": False}}, "error": "verification did not produce a record: %s" % e}
+              tail = ""
+              try:
+                  tail = "\n".join(open("verify.out", encoding="utf-8", errors="replace").read().strip().splitlines()[-5:])
+              except Exception:
+                  pass
+              rec = {"pass": False, "checks": {"build": {"pass": False}}, "error": tail or ("verification did not produce a record: %s" % e)}
           json.dump({"id": os.environ["SID"], "run_url": os.environ["RUN_URL"], "record": rec}, open("result.json", "w"))
           PY
           ID_TOKEN=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=jmvm-api" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')

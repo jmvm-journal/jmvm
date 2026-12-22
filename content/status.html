@@ -76,7 +76,8 @@ async function load() {
     const letter = d.decision_letter ? "<h3>Letter from the editors</h3><div class='letter'>" + esc(d.decision_letter) + "</div>" : "";
     box.innerHTML = "<p class='meta' style='margin:0'><code>" + esc(d.id) + "</code> · level " + esc(d.level) + " · version " + esc(d.version) + "</p><h2 style='margin:.3em 0 .6em'>" + esc(d.title) + "</h2>" +
       "<dl class='kv'><dt>Status</dt><dd><strong>" + esc(label[d.status] || d.status) + "</strong></dd><dt>Verification</dt><dd>" + esc(vlabel[d.verify_status] || d.verify_status) +
-      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") + "</dd>" +
+      (d.verify_run_url ? " · <a href='" + esc(d.verify_run_url) + "'>build log</a>" : "") +
+      (d.verify_error ? "<br><small>" + esc(d.verify_error) + "</small>" : "") + "</dd>" +
       (d.article_url ? "<dt>Article</dt><dd><a href='" + esc(d.article_url) + "'>" + esc(d.article_url) + "</a></dd>" : "") +
       (d.doi ? "<dt>DOI</dt><dd><a href='https://doi.org/" + esc(d.doi) + "'>" + esc(d.doi) + "</a></dd>" : "") +
       "<dt>Received</dt><dd>" + esc(d.created_at.replace("T", " ").replace("Z", " UTC")) + "</dd></dl>" + checks + letter +
