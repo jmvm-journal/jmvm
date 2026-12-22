@@ -18,7 +18,7 @@ const ID = q.get("id"), TOKEN = q.get("token");
 const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const label = { submitted: "Received", desk_review: "With the editor", under_review: "Under review", revision_requested: "Revision requested",
   revised: "Revised version received", accepted: "Accepted, being prepared for publication", published: "Published", rejected: "Declined", withdrawn: "Withdrawn" };
-const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Failed" };
+const vlabel = { not_applicable: "Not required for this level", queued: "Waiting to start", running: "Running", passed: "Passed", failed: "Not passed yet: the paper is still being considered, and you can send a corrected project to the editorial office" };
 const names = { build: "Builds at pinned versions", sorry: "No sorry outside the statement file", sources: "No new axioms or trusted code",
   axioms: "Standard axioms only", statement: "Theorem proved is the theorem stated", comparator: "Lean FRO Comparator accepts the proof" };
 

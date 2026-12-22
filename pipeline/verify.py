@@ -93,6 +93,42 @@ def declared_names(src):
     return names
 
 
+DEFAULT_TOOLCHAIN = "leanprover/lean4:v4.24.0"
+
+
+def repair_project(root):
+    """Fix common packaging slips in an author's project so that a sound proof is not rejected for them.
+    Every change is listed in the record; the author's Lean sources are never modified."""
+    done = []
+    lean = [p for p in lean_files(root) if "/" not in p or not p.startswith(".")]
+    if not any(os.path.exists(os.path.join(root, m)) for m in ("lakefile.lean", "lakefile.toml")):
+        mods = [p[:-5].replace("/", ".") for p in lean if not os.path.basename(p).startswith(".")]
+        roots = ", ".join("`" + m for m in mods if re.fullmatch(r"[A-Za-z_][\w.]*", m))
+        with open(os.path.join(root, "lakefile.lean"), "w", encoding="utf-8") as f:
+            f.write("import Lake\nopen Lake DSL\n\npackage submission\n\n@[default_target]\nlean_lib Submission where\n  roots := #[%s]\n" % roots)
+        done.append("added a lakefile.lean building " + (roots or "no modules"))
+    tc = os.path.join(root, "lean-toolchain")
+    if not os.path.exists(tc):
+        with open(tc, "w", encoding="utf-8") as f:
+            f.write(DEFAULT_TOOLCHAIN + "\n")
+        done.append("added lean-toolchain " + DEFAULT_TOOLCHAIN)
+    mf = os.path.join(root, "lake-manifest.json")
+    if os.path.exists(mf):
+        try:
+            m = json.load(open(mf, encoding="utf-8"))
+        except Exception:
+            m = None
+        if m is None or (not m.get("packages") and "name" in m):
+            os.remove(mf)
+            done.append("removed a lake-manifest.json with no dependencies (Lake regenerates it)")
+        elif isinstance(m.get("name"), str) and not re.fullmatch(r"[A-Za-z_][\w.']*", m["name"]):
+            old = m["name"]
+            m["name"] = re.sub(r"[^\w.']", "_", old)
+            json.dump(m, open(mf, "w", encoding="utf-8"), indent=1)
+            done.append("package name %r written as %r in lake-manifest.json" % (old, m["name"]))
+    return done
+
+
 def declared_theorems(src):
     """Fully qualified names of theorem/lemma declarations (namespace-aware, simple)."""
     names, stack = [], []
@@ -185,6 +221,8 @@ def main():
             sys.exit("checkout failed:\n" + out)
         rec["source"] = {"repository": a.repo, "commit": a.commit}
 
+    rec["repairs"] = repair_project(root)
+
     cfg_path = os.path.join(root, "comparator.json")
     basic = not os.path.exists(cfg_path)
     if basic:
@@ -218,6 +256,9 @@ def main():
         # an already-built tree replays cached warnings only partly; force the check of every source file
         rec["note"] = "build reused from an earlier run; sorry check relies on replayed warnings"
     rec["checks"]["build"] = {"pass": code == 0, "seconds": secs}
+    if code:
+        errs = [l.strip() for l in log.splitlines() if re.search(r"\berror\b", l)]
+        rec["error"] = "The project did not build. First errors:\n" + "\n".join(e[:300] for e in errs[:3]) if errs else "The project did not build."
     with open(os.path.splitext(a.out)[0] + ".build.log", "w", encoding="utf-8") as f:
         f.write(log)
 

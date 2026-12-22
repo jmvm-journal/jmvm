@@ -58,17 +58,25 @@ def unpack(archive, tmp):
         sys.exit("not a zip or tar.gz archive")
 
 
+MARKERS = ("lean-toolchain", "lakefile.lean", "lakefile.toml")
+
+
 def find_root(tmp):
-    best = None
+    """Shallowest directory holding a Lake marker file; failing that, the shallowest one holding .lean files."""
+    best = loose = None
     for dirpath, dirs, files in os.walk(tmp):
         dirs[:] = [d for d in dirs if d not in (".lake", ".git", "__MACOSX")]
-        if "lean-toolchain" in files:
-            depth = os.path.relpath(dirpath, tmp).count(os.sep)
+        depth = os.path.relpath(dirpath, tmp).count(os.sep)
+        if any(m in files for m in MARKERS):
             if best is None or depth < best[0]:
                 best = (depth, dirpath)
-    if not best:
-        sys.exit("no lean-toolchain file found in the archive")
-    return best[1]
+        elif any(n.endswith(".lean") for n in files) and (loose is None or depth < loose[0]):
+            loose = (depth, dirpath)
+    if best:
+        return best[1]
+    if loose:
+        return loose[1]
+    sys.exit("no Lean files found in the archive")
 
 
 def main():
