@@ -93,9 +93,9 @@ def main():
         if os.path.exists(path):
             text = open(path, encoding="utf-8-sig").read()
             if name == "RESEND_KEY":
-                m = re.search(r"^\s*RESEND_READ_KEY_IMAZE\s*[=:]\s*(re_[A-Za-z0-9_]+)", text, re.M)
+                m = re.search(r"^\s*RESEND_READ_KEY_(?:INFORMAZE|IMAZE)\s*[=:]\s*(re_[A-Za-z0-9_]+)", text, re.M)
                 if not m:
-                    sys.exit("RESEND_READ_KEY_IMAZE not found in resend-key.txt")
+                    sys.exit("RESEND_READ_KEY_INFORMAZE not found in resend-key.txt")
                 text = m.group(1)
             meta["bindings"].append({"type": "secret_text", "name": name, "text": text.strip()})
             print("binding", name)
