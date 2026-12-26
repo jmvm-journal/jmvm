@@ -159,5 +159,5 @@ if __name__ == "__main__":
                                      "authors": ["Ada Author", "Bálint Example"], "received": "2026-12-06", "published": "2026-12-07",
                                      "url": "https://jmvm.informaze.org/articles/test/index.html", "level": "A, fully formal",
                                      "checks": [("Builds at pinned versions", True), ("Standard axioms only", True)],
-                                     "licence": "CC BY-NC-ND 4.0", "citation": "A. Author, Test, Journal of Machine-Verified Mathematics, JMVM-2026-000 (2026)."})
+                                     "licence": "CC BY 4.0", "citation": "A. Author, Test, Journal of Machine-Verified Mathematics, JMVM-2026-000 (2026)."})
     print("ok")

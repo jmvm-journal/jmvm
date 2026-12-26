@@ -609,7 +609,7 @@ async function reserveDoi(req, env) {
     creators: authors.map((a) => Object.assign({ name: zenodoName(a.name) }, a.affiliation ? { affiliation: a.affiliation } : {},
       /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(a.orcid || "") ? { orcid: a.orcid } : {})),
     description: "<p>" + String(row.abstract || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\n\s*\n/g, "</p><p>") + "</p>",
-    access_right: "open", license: "cc-by-nc-nd-4.0", publication_date: new Date().toISOString().slice(0, 10),
+    access_right: "open", license: "cc-by-4.0", publication_date: new Date().toISOString().slice(0, 10),
     journal_title: "Journal of Machine-Verified Mathematics", prereserve_doi: true,
     communities: [{ identifier: "jmvm" }], // https://zenodo.org/communities/jmvm
     notes: "Article " + String(b.number || "") + ". Verification level " + row.level + ".",

@@ -136,7 +136,7 @@ def main():
                                "received": (sub.get("created_at") or "")[:10] or "-", "published": today.isoformat(),
                                "url": page_url, "level": level_txt, "doi": a.doi,
                                "checks": [(names.get(k, k), bool(v.get("pass"))) for k, v in (rec or {}).get("checks", {}).items()],
-                               "licence": "CC BY-NC-ND 4.0", "citation": cite})
+                               "licence": "CC BY 4.0", "citation": cite})
     except Exception as e:
         print("warning: PDF stamping failed (%s); publishing the unstamped PDF" % e, file=sys.stderr)
         shutil.copyfile(a.pdf, pdf_out)
@@ -157,7 +157,7 @@ def main():
 <p style="white-space:pre-wrap">{ai}</p>
 <h2>How to cite</h2>
 <pre style="white-space:pre-wrap"><code>{cite}</code></pre>
-<p class="meta">Published under CC BY-NC-ND 4.0. Formal proof under its authors' licence.</p>
+<p class="meta">Published under CC BY 4.0. Formal proof under its authors' licence.</p>
 </article>
 <aside class="side" aria-label="Article information">
 <h2>Article</h2>
